@@ -4,6 +4,7 @@ import '../core/app_constants.dart';
 import '../models/grocery_item.dart';
 import '../providers/genie_store.dart';
 import '../widgets/empty_state.dart';
+import 'price_comparison_screen.dart';
 
 /// Smart grocery shopping list with category filtering, search, and pantry restock.
 class ShoppingListScreen extends StatefulWidget {
@@ -44,6 +45,15 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
           appBar: AppBar(
             title: const Text('Shopping List'),
             actions: [
+              IconButton(
+                tooltip: 'Compare Store Prices',
+                icon: const Icon(Icons.compare_arrows_rounded),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => PriceComparisonScreen(store: widget.store),
+                  ),
+                ),
+              ),
               if (widget.store.checkedGroceryCount > 0)
                 TextButton.icon(
                   onPressed: () async {
