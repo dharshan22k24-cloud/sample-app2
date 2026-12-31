@@ -7,6 +7,7 @@ import '../models/home_task.dart';
 import '../models/pantry_item.dart';
 import '../models/purchase_record.dart';
 import '../models/smart_suggestion.dart';
+import '../models/stock_reminder.dart';
 import '../services/auth_service.dart';
 import '../services/storage_service.dart';
 
@@ -24,6 +25,7 @@ class GenieStore extends ChangeNotifier {
   final List<PantryItem> _pantryItems = [];
   final List<HomeTask> _homeTasks = [];
   final List<PurchaseRecord> _recentPurchases = [];
+  final Set<String> _dismissedReminderIds = {};
   double _monthlyBudget = AppConstants.defaultMonthlyBudget;
   bool _isLoaded = false;
 
@@ -126,6 +128,50 @@ class GenieStore extends ChangeNotifier {
   List<PantryItem> get expiringSoonItems => _pantryItems
       .where((item) => item.isExpiringSoon() || item.isExpired())
       .toList();
+
+  /// Generates active reminders for low-stock or soon-expiring pantry items.
+  List<StockReminder> get stockReminders {
+    final reminders = <StockReminder>[];
+    for (final item in _pantryItems) {
+      if (_dismissedReminderIds.contains(item.id)) continue;
+      if (item.isExpired()) {
+        reminders.add(
+          StockReminder(
+            id: item.id,
+            itemName: item.name,
+            category: item.category,
+            location: item.location,
+            currentQty: item.quantity,
+            unit: item.unit,
+            message: 'Expired — check and replace soon',
+            isUrgent: true,
+          ),
+        );
+      } else if (item.isLowStock || item.isExpiringSoon()) {
+        final reason = item.isLowStock && item.isExpiringSoon()
+            ? 'Low stock & expiring soon'
+            : (item.isLowStock ? 'Running low on stock' : 'Expiring within 3 days');
+        reminders.add(
+          StockReminder(
+            id: item.id,
+            itemName: item.name,
+            category: item.category,
+            location: item.location,
+            currentQty: item.quantity,
+            unit: item.unit,
+            message: reason,
+            isUrgent: item.quantity == 0 || item.isExpiringSoon(),
+          ),
+        );
+      }
+    }
+    return reminders;
+  }
+
+  void dismissReminder(String id) {
+    _dismissedReminderIds.add(id);
+    notifyListeners();
+  }
 
   int get pendingTaskCount =>
       _homeTasks.where((task) => !task.isCompleted).length;

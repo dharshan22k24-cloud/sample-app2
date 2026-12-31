@@ -124,4 +124,15 @@ void main() {
     expect(suggestions, isNotEmpty);
     expect(suggestions.any((s) => s.reason.contains('Low in')), isTrue);
   });
+
+  test('stockReminders flags low-stock items and supports dismissal', () async {
+    final store = GenieStore(storage: StorageService(baseDirectory: tempDir));
+    await store.initialize();
+
+    final reminders = store.stockReminders;
+    expect(reminders, isNotEmpty);
+    final first = reminders.first;
+    store.dismissReminder(first.id);
+    expect(store.stockReminders.any((r) => r.id == first.id), isFalse);
+  });
 }

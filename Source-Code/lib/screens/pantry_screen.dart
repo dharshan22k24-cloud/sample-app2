@@ -36,6 +36,7 @@ class _PantryScreenState extends State<PantryScreen> {
           };
         }).toList();
 
+        final reminders = widget.store.stockReminders;
         return Scaffold(
           appBar: AppBar(title: const Text('Smart Pantry')),
           floatingActionButton: FloatingActionButton.extended(
@@ -45,6 +46,71 @@ class _PantryScreenState extends State<PantryScreen> {
           ),
           body: Column(
             children: [
+              if (reminders.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: Card(
+                    color: colors.errorContainer.withValues(alpha: 0.45),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.notifications_active_outlined,
+                                size: 18,
+                                color: colors.error,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Stock Reminders (${reminders.length})',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: colors.onErrorContainer,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          ...reminders.take(3).map(
+                                (rem) => Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          '${rem.itemName} — ${rem.message}',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall,
+                                        ),
+                                      ),
+                                      TextButton(
+                                        onPressed: () {
+                                          widget.store.addGroceryItem(
+                                            name: rem.itemName,
+                                            category: rem.category == 'Produce'
+                                                ? 'Vegetables'
+                                                : rem.category,
+                                            quantity: 1,
+                                            unit: rem.unit,
+                                            estimatedPrice: 3.00,
+                                          );
+                                          widget.store.dismissReminder(rem.id);
+                                        },
+                                        child: const Text('Restock'),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                 child: SegmentedButton<_PantryFilter>(
