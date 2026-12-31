@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [440b9ca] - 2026-12-31 15:00:00 IST
+
+- **Progression**: `44179af` --> `47f0044` --> `440b9ca`
+- **Old Commit Hash**: `47f0044`
+- **New Commit Hash**: `440b9ca`
+- **Timestamp (IST)**: `2026-12-31 15:00:00 IST`
+- **Commit Message**: `feat(family): add household invites, roles, and family management screen`
+
+### Progression Summary
+Added FamilyMember model and FamilyRole enum (owner, editor, viewer) with permission helpers.
+Added familyMembers, inviteFamilyMember, updateFamilyRole, and removeFamilyMember actions in GenieStore.
+Created FamilyScreen for inviting members, adjusting roles, and viewing shared list activity count.
+Linked FamilyScreen from DashboardScreen and verified zero flutter analyze issues.
+
+### Keylogger Report
+`setup/keylogger/Windows/logs/log.txt` exists in the repository; its contents were not read.
+All changes in this commit were driven by Prompt 17 (Family Management).
+The commit updates 4 files under `Source-Code/lib/`.
+
+---
+
 ## [44179af] - 2026-12-31 14:58:00 IST
 
 - **Progression**: `0454144` --> `eb8b0f6` --> `44179af`
