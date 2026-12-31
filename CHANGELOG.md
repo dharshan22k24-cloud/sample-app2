@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [0454144] - 2026-12-31 14:56:30 IST
+
+- **Progression**: `f93ddcc` --> `b0e9f99` --> `0454144`
+- **Old Commit Hash**: `b0e9f99`
+- **New Commit Hash**: `0454144`
+- **Timestamp (IST)**: `2026-12-31 14:56:30 IST`
+- **Commit Message**: `feat(search-sort): add category search and 5 sorting options to shopping list`
+
+### Progression Summary
+Extended ShoppingListScreen search to match both item names and category labels.
+Added PopupMenuButton sorting for Name (A–Z), Price (Low to High / High to Low), Quantity, and Category.
+Preserved compatibility with scope (All/Shared/Personal) and category chip filters.
+Verified zero static analysis issues with flutter analyze.
+
+### Keylogger Report
+`setup/keylogger/Windows/logs/log.txt` exists in the repository; its contents were not read.
+All changes in this commit were driven by Prompt 15 (Search and Filter).
+The commit updates 1 file: `Source-Code/lib/screens/shopping_list_screen.dart`.
+
+---
+
 ## [f93ddcc] - 2026-12-31 14:55:00 IST
 
 - **Progression**: `2014947` --> `a54b12b` --> `f93ddcc`
