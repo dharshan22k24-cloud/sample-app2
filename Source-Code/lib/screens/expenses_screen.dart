@@ -4,6 +4,7 @@ import '../core/app_constants.dart';
 import '../providers/genie_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/empty_state.dart';
+import 'reports_screen.dart';
 
 /// Displays grocery purchase history and allows recording manual expenses.
 class ExpensesScreen extends StatefulWidget {
@@ -33,7 +34,20 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
             records.fold<double>(0.0, (sum, r) => sum + r.totalCost);
 
         return Scaffold(
-          appBar: AppBar(title: const Text('Expenses & History')),
+          appBar: AppBar(
+            title: const Text('Expenses & History'),
+            actions: [
+              IconButton(
+                tooltip: 'Spending Reports',
+                icon: const Icon(Icons.bar_chart_rounded),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ReportsScreen(store: widget.store),
+                  ),
+                ),
+              ),
+            ],
+          ),
           floatingActionButton: FloatingActionButton.extended(
             onPressed: () => _showRecordExpenseSheet(context),
             icon: const Icon(Icons.add),
