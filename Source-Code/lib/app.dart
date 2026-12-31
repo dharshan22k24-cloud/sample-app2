@@ -9,6 +9,7 @@ import 'screens/pantry_screen.dart';
 import 'screens/shopping_list_screen.dart';
 import 'screens/signup_screen.dart';
 import 'theme/app_theme.dart';
+import 'utils/responsive.dart';
 import 'widgets/auth_guard.dart';
 
 /// Root widget for Grocery Genie (GG-001) with AuthGuard and responsive navigation.
@@ -84,21 +85,25 @@ class _GroceryGenieAppState extends State<GroceryGenieApp> {
         unauthenticatedBuilder: _buildAuthFlow,
         protectedChild: LayoutBuilder(
           builder: (context, constraints) {
-            final isWide = constraints.maxWidth >= 720;
+            final isDesktop = Responsive.isDesktop(constraints.maxWidth);
+            final useRail = !Responsive.isMobile(constraints.maxWidth);
             final body = IndexedStack(
               index: _selectedIndex,
               children: destinations,
             );
 
-            if (isWide) {
+            if (useRail) {
               return Scaffold(
                 body: Row(
                   children: [
                     NavigationRail(
+                      extended: isDesktop,
                       selectedIndex: _selectedIndex,
                       onDestinationSelected: (index) =>
                           setState(() => _selectedIndex = index),
-                      labelType: NavigationRailLabelType.all,
+                      labelType: isDesktop
+                          ? NavigationRailLabelType.none
+                          : NavigationRailLabelType.all,
                       destinations: const [
                         NavigationRailDestination(
                           icon: Icon(Icons.auto_awesome_outlined),
