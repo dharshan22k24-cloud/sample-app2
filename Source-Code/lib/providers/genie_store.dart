@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../core/app_constants.dart';
 import '../models/app_notification.dart';
 import '../models/auth_user.dart';
+import '../models/family_member.dart';
 import '../models/grocery_item.dart';
 import '../models/home_task.dart';
 import '../models/pantry_item.dart';
@@ -27,6 +28,7 @@ class GenieStore extends ChangeNotifier {
   final List<HomeTask> _homeTasks = [];
   final List<PurchaseRecord> _recentPurchases = [];
   final List<AppNotification> _notifications = [];
+  final List<FamilyMember> _familyMembers = [];
   final Set<String> _dismissedReminderIds = {};
   double _monthlyBudget = AppConstants.defaultMonthlyBudget;
   bool _isLoaded = false;
@@ -44,6 +46,7 @@ class GenieStore extends ChangeNotifier {
   List<PurchaseRecord> get recentPurchases =>
       List.unmodifiable(_recentPurchases);
   List<AppNotification> get notifications => List.unmodifiable(_notifications);
+  List<FamilyMember> get familyMembers => List.unmodifiable(_familyMembers);
   int get unreadNotificationCount =>
       _notifications.where((n) => !n.isRead).length;
 
@@ -451,6 +454,67 @@ class GenieStore extends ChangeNotifier {
           createdAt: now.subtract(const Duration(hours: 5)),
         ),
       ]);
+
+    _familyMembers
+      ..clear()
+      ..addAll([
+        const FamilyMember(
+          id: 'fm1',
+          name: 'Alex Morgan',
+          email: 'alex@grocerygenie.app',
+          role: FamilyRole.owner,
+        ),
+        const FamilyMember(
+          id: 'fm2',
+          name: 'Maya Morgan',
+          email: 'maya@grocerygenie.app',
+          role: FamilyRole.editor,
+        ),
+        const FamilyMember(
+          id: 'fm3',
+          name: 'Sam Morgan',
+          email: 'sam@grocerygenie.app',
+          role: FamilyRole.viewer,
+        ),
+      ]);
+  }
+
+  void inviteFamilyMember({
+    required String name,
+    required String email,
+    FamilyRole role = FamilyRole.editor,
+  }) {
+    final cleanName = name.trim();
+    final cleanEmail = email.trim().toLowerCase();
+    if (cleanName.isEmpty || !AuthService.isValidEmail(cleanEmail)) return;
+    if (_familyMembers.any((m) => m.email.toLowerCase() == cleanEmail)) return;
+
+    _familyMembers.add(
+      FamilyMember(
+        id: _nextId('fm'),
+        name: cleanName,
+        email: cleanEmail,
+        role: role,
+        isPending: true,
+      ),
+    );
+    pushNotification(
+      title: 'Family invite sent',
+      body: 'Invited $cleanName ($cleanEmail) as ${role.name}.',
+      type: NotificationType.family,
+    );
+  }
+
+  void updateFamilyRole(String id, FamilyRole role) {
+    final idx = _familyMembers.indexWhere((m) => m.id == id);
+    if (idx == -1) return;
+    _familyMembers[idx] = _familyMembers[idx].copyWith(role: role);
+    notifyListeners();
+  }
+
+  void removeFamilyMember(String id) {
+    _familyMembers.removeWhere((m) => m.id == id && m.role != FamilyRole.owner);
+    notifyListeners();
   }
 
   void pushNotification({
