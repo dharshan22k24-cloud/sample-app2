@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [718d7c5] - 2026-12-31 15:02:00 IST
+
+- **Progression**: `440b9ca` --> `8e4e238` --> `718d7c5`
+- **Old Commit Hash**: `8e4e238`
+- **New Commit Hash**: `718d7c5`
+- **Timestamp (IST)**: `2026-12-31 15:02:00 IST`
+- **Commit Message**: `feat(reports): add weekly and monthly spending reports with bar charts`
+
+### Progression Summary
+Created ReportsScreen featuring Weekly (7d) and Monthly (30d) SegmentedButton toggles.
+Rendered custom green-and-white vertical bar charts for daily/weekly spending trends with zero extra chart package dependencies.
+Added total spent, average purchase KPIs, and horizontal category breakdown progress bars.
+Linked ReportsScreen from ExpensesScreen and verified zero flutter analyze issues.
+
+### Keylogger Report
+`setup/keylogger/Windows/logs/log.txt` exists in the repository; its contents were not read.
+All changes in this commit were driven by Prompt 18 (Reports).
+The commit updates 2 files under `Source-Code/lib/screens/`.
+
+---
+
 ## [440b9ca] - 2026-12-31 15:00:00 IST
 
 - **Progression**: `44179af` --> `47f0044` --> `440b9ca`
