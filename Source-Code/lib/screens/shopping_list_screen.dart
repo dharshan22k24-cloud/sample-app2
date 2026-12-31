@@ -16,10 +16,13 @@ class ShoppingListScreen extends StatefulWidget {
   State<ShoppingListScreen> createState() => _ShoppingListScreenState();
 }
 
+enum _GrocerySort { nameAsc, priceAsc, priceDesc, quantityDesc, categoryAsc }
+
 class _ShoppingListScreenState extends State<ShoppingListScreen> {
   String _selectedCategory = 'All';
   String _listScope = 'All';
   String _query = '';
+  _GrocerySort _sort = _GrocerySort.nameAsc;
 
   @override
   Widget build(BuildContext context) {
@@ -37,9 +40,18 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
           final matchesCategory =
               _selectedCategory == 'All' || item.category == _selectedCategory;
           final matchesQuery = _query.isEmpty ||
-              item.name.toLowerCase().contains(_query.toLowerCase());
+              item.name.toLowerCase().contains(_query.toLowerCase()) ||
+              item.category.toLowerCase().contains(_query.toLowerCase());
           return matchesScope && matchesCategory && matchesQuery;
         }).toList();
+
+        items.sort((a, b) => switch (_sort) {
+              _GrocerySort.nameAsc => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+              _GrocerySort.priceAsc => a.lineTotal.compareTo(b.lineTotal),
+              _GrocerySort.priceDesc => b.lineTotal.compareTo(a.lineTotal),
+              _GrocerySort.quantityDesc => b.quantity.compareTo(a.quantity),
+              _GrocerySort.categoryAsc => a.category.compareTo(b.category),
+            });
 
         return Scaffold(
           appBar: AppBar(
@@ -53,6 +65,34 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
                     builder: (_) => PriceComparisonScreen(store: widget.store),
                   ),
                 ),
+              ),
+              PopupMenuButton<_GrocerySort>(
+                tooltip: 'Sort items',
+                icon: const Icon(Icons.sort_rounded),
+                initialValue: _sort,
+                onSelected: (value) => setState(() => _sort = value),
+                itemBuilder: (context) => const [
+                  PopupMenuItem(
+                    value: _GrocerySort.nameAsc,
+                    child: Text('Name (A–Z)'),
+                  ),
+                  PopupMenuItem(
+                    value: _GrocerySort.priceAsc,
+                    child: Text('Price (Low to High)'),
+                  ),
+                  PopupMenuItem(
+                    value: _GrocerySort.priceDesc,
+                    child: Text('Price (High to Low)'),
+                  ),
+                  PopupMenuItem(
+                    value: _GrocerySort.quantityDesc,
+                    child: Text('Quantity (High to Low)'),
+                  ),
+                  PopupMenuItem(
+                    value: _GrocerySort.categoryAsc,
+                    child: Text('Category (A–Z)'),
+                  ),
+                ],
               ),
               if (widget.store.checkedGroceryCount > 0)
                 TextButton.icon(
