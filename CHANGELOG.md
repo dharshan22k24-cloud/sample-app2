@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [fd8836e] - 2026-12-31 14:46:00 IST
+
+- **Progression**: `1127e3a` --> `2691794` --> `fd8836e`
+- **Old Commit Hash**: `2691794`
+- **New Commit Hash**: `fd8836e`
+- **Timestamp (IST)**: `2026-12-31 14:46:00 IST`
+- **Commit Message**: `feat(shared-list): add family shared shopping list scope and toggle`
+
+### Progression Summary
+Added sharedGroceryItems getter and toggleItemShared action in GenieStore with family member attribution (addedBy).
+Updated ShoppingListScreen with All/Shared/Personal SegmentedButton filter and shared-item indicator subtitles.
+Added a "Share with family" switch in the add/edit item bottom sheet.
+Added shared list unit test in genie_store_test.dart and verified zero flutter analyze issues.
+
+### Keylogger Report
+`setup/keylogger/Windows/logs/log.txt` exists in the repository; its contents were not read.
+All changes in this commit were driven by Prompt 8 (Shared Shopping List).
+The commit updates 3 files across `Source-Code/lib/` and `Source-Code/test/`.
+
+---
+
 ## [1127e3a] - 2026-12-31 14:44:30 IST
 
 - **Progression**: `27154f0` --> `2afbbab` --> `1127e3a`
