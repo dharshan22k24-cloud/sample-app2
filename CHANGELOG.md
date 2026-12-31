@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [f93ddcc] - 2026-12-31 14:55:00 IST
+
+- **Progression**: `2014947` --> `a54b12b` --> `f93ddcc`
+- **Old Commit Hash**: `a54b12b`
+- **New Commit Hash**: `f93ddcc`
+- **Timestamp (IST)**: `2026-12-31 14:55:00 IST`
+- **Commit Message**: `feat(expenses): add expense tracking and purchase history screen`
+
+### Progression Summary
+Added recordExpense and removePurchaseRecord actions in GenieStore with full JSON persistence.
+Created ExpensesScreen displaying recorded totals, category filter chips, purchase history list, and manual entry sheet.
+Linked ExpensesScreen from the DashboardScreen Recent Purchases header.
+Added unit tests in genie_store_test.dart and verified zero flutter analyze issues.
+
+### Keylogger Report
+`setup/keylogger/Windows/logs/log.txt` exists in the repository; its contents were not read.
+All changes in this commit were driven by Prompt 13 (Expense Tracking).
+The commit updates 4 files across `Source-Code/lib/` and `Source-Code/test/`.
+
+---
+
 ## [2014947] - 2026-12-31 14:53:00 IST
 
 - **Progression**: `694c10a` --> `fd5f686` --> `2014947`
