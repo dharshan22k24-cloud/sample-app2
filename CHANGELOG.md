@@ -4,6 +4,20 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [Prompt 23] - 2026-12-31 20:08:00 IST
+
+- **Progression**: `1cf1cdb` --> `97fe627` --> `Prompt 23 (README)`
+- **Commit Message**: `docs(readme): add complete GroceryGenie (GG-001) documentation`
+
+### Progression Summary
+Created comprehensive root README.md containing all required sections: App Name, App ID, Project Description, Domain, End Users, Main Features, Technologies Used, Installation Instructions, Application Screenshots, Technical Flow, Database Structure, and Future Enhancements.
+
+### Keylogger Report
+`setup/keylogger/Windows/logs/log.txt` exists in the repository; its contents were not read.
+All changes in this commit were driven by Prompt 23 (README Documentation).
+
+---
+
 ## [Prompt 22] - 2026-12-31 20:07:00 IST
 
 - **Progression**: `4e6fc2c` --> `d753386` --> `Prompt 22 (Responsive)`
