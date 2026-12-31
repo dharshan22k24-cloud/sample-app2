@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [c44a5a2] - 2026-12-31 13:08:00 IST
+
+- **Progression**: `b8f6665` --> `66bef13` --> `c44a5a2`
+- **Old Commit Hash**: `66bef13`
+- **New Commit Hash**: `c44a5a2`
+- **Timestamp (IST)**: `2026-12-31 13:08:00 IST`
+- **Commit Message**: `feat(auth): implement salted SHA-256 auth, AuthGuard, and logout`
+
+### Progression Summary
+Added AuthService and AuthUser with salted 1,000-round SHA-256 password hashing, constant-time comparison, and session persistence.
+Added AuthGuard to protect all main Grocery Genie pages (Genie, Shop, Pantry, Home) behind an active session.
+Wired form validation, password strength checks, inline auth error banners, and a Dashboard logout button.
+Added auth_service_test.dart and updated login, signup, and widget tests; verified zero flutter analyze issues.
+
+### Keylogger Report
+`setup/keylogger/Windows/logs/log.txt` exists in the repository; its contents were not read.
+All changes in this commit were driven by the user's Authentication request.
+The commit updates 13 files across `Source-Code/lib/` and `Source-Code/test/`.
+
+---
+
 ## [b8f6665] - 2026-12-31 13:04:00 IST
 
 - **Progression**: `e574d26` --> `3b2800d` --> `2799eea` --> `b8f6665`
