@@ -7,6 +7,7 @@ import '../models/family_member.dart';
 import '../models/grocery_item.dart';
 import '../models/home_task.dart';
 import '../models/pantry_item.dart';
+import '../models/profile_settings.dart';
 import '../models/purchase_record.dart';
 import '../models/smart_suggestion.dart';
 import '../models/stock_reminder.dart';
@@ -30,6 +31,7 @@ class GenieStore extends ChangeNotifier {
   final List<AppNotification> _notifications = [];
   final List<FamilyMember> _familyMembers = [];
   final Set<String> _dismissedReminderIds = {};
+  ProfileSettings _profileSettings = const ProfileSettings();
   double _monthlyBudget = AppConstants.defaultMonthlyBudget;
   bool _isLoaded = false;
 
@@ -47,6 +49,7 @@ class GenieStore extends ChangeNotifier {
       List.unmodifiable(_recentPurchases);
   List<AppNotification> get notifications => List.unmodifiable(_notifications);
   List<FamilyMember> get familyMembers => List.unmodifiable(_familyMembers);
+  ProfileSettings get profileSettings => _profileSettings;
   int get unreadNotificationCount =>
       _notifications.where((n) => !n.isRead).length;
 
@@ -514,6 +517,25 @@ class GenieStore extends ChangeNotifier {
 
   void removeFamilyMember(String id) {
     _familyMembers.removeWhere((m) => m.id == id && m.role != FamilyRole.owner);
+    notifyListeners();
+  }
+
+  /// Updates the current user's profile display name and email.
+  Future<void> updateProfile({
+    required String name,
+    required String email,
+  }) async {
+    final cleanName = name.trim();
+    final cleanEmail = email.trim().toLowerCase();
+    if (cleanName.isEmpty || !AuthService.isValidEmail(cleanEmail)) return;
+    _currentUser = AuthUser(name: cleanName, email: cleanEmail);
+    await _storage.saveSession(_currentUser!.toJson());
+    notifyListeners();
+  }
+
+  /// Updates account preferences such as household name, currency, and theme.
+  void updateProfileSettings(ProfileSettings settings) {
+    _profileSettings = settings;
     notifyListeners();
   }
 

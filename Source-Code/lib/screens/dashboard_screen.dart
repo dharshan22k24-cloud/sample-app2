@@ -7,6 +7,7 @@ import '../widgets/summary_card.dart';
 import 'expenses_screen.dart';
 import 'family_screen.dart';
 import 'notifications_screen.dart';
+import 'profile_screen.dart';
 
 /// Responsive green-and-white home dashboard for Grocery Genie (GG-001).
 class DashboardScreen extends StatelessWidget {
@@ -118,6 +119,16 @@ class DashboardScreen extends StatelessWidget {
                               ),
                               icon: const Icon(Icons.notifications_outlined),
                             ),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton.outlined(
+                            tooltip: 'Profile & Settings',
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => ProfileScreen(store: store),
+                              ),
+                            ),
+                            icon: const Icon(Icons.person_outline_rounded),
                           ),
                           const SizedBox(width: 8),
                           IconButton.outlined(

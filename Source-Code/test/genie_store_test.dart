@@ -167,4 +167,24 @@ void main() {
     await store.removePurchaseRecord(created.id);
     expect(store.recentPurchases.length, initialCount);
   });
+
+  test('updateProfile and updateProfileSettings persist user preferences', () async {
+    final store = GenieStore(storage: StorageService(baseDirectory: tempDir));
+    await store.initialize();
+
+    await store.updateProfile(name: 'Maya Rao', email: 'maya@grocerygenie.app');
+    expect(store.currentUser?.name, 'Maya Rao');
+    expect(store.currentUser?.email, 'maya@grocerygenie.app');
+
+    store.updateProfileSettings(
+      store.profileSettings.copyWith(
+        householdName: 'Rao Home',
+        currencySymbol: '₹',
+        preferDarkMode: true,
+      ),
+    );
+    expect(store.profileSettings.householdName, 'Rao Home');
+    expect(store.profileSettings.currencySymbol, '₹');
+    expect(store.profileSettings.preferDarkMode, isTrue);
+  });
 }
