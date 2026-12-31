@@ -52,6 +52,10 @@ void main() {
     expect(store.groceryItems.any((i) => i.name == 'Oat Milk'), isFalse);
     expect(store.pantryItems.length, greaterThan(initialPantryCount));
     expect(store.pantryItems.any((p) => p.name == 'Oat Milk'), isTrue);
+    expect(
+      store.recentPurchases.any((p) => p.itemName == 'Oat Milk'),
+      isTrue,
+    );
   });
 
   test('pantry quantity adjustment triggers low-stock alert', () async {

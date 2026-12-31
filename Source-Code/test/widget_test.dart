@@ -16,6 +16,11 @@ void main() {
 
     expect(find.text(AppConstants.appName), findsOneWidget);
     expect(find.text(AppConstants.appId), findsOneWidget);
+    expect(find.text('Monthly Budget'), findsOneWidget);
+    expect(find.text('Grocery Lists'), findsOneWidget);
+    expect(find.text('Recent Purchases'), findsOneWidget);
+    expect(find.text('Suggested Items'), findsOneWidget);
+    expect(find.text('Extra Virgin Olive Oil'), findsOneWidget);
 
     await tester.tap(find.text('Shop'));
     await tester.pumpAndSettle();

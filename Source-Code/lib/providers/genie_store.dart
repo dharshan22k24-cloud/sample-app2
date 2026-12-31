@@ -5,6 +5,7 @@ import '../models/auth_user.dart';
 import '../models/grocery_item.dart';
 import '../models/home_task.dart';
 import '../models/pantry_item.dart';
+import '../models/purchase_record.dart';
 import '../services/auth_service.dart';
 import '../services/storage_service.dart';
 
@@ -21,6 +22,7 @@ class GenieStore extends ChangeNotifier {
   final List<GroceryItem> _groceryItems = [];
   final List<PantryItem> _pantryItems = [];
   final List<HomeTask> _homeTasks = [];
+  final List<PurchaseRecord> _recentPurchases = [];
   double _monthlyBudget = AppConstants.defaultMonthlyBudget;
   bool _isLoaded = false;
 
@@ -32,6 +34,13 @@ class GenieStore extends ChangeNotifier {
   List<GroceryItem> get groceryItems => List.unmodifiable(_groceryItems);
   List<PantryItem> get pantryItems => List.unmodifiable(_pantryItems);
   List<HomeTask> get homeTasks => List.unmodifiable(_homeTasks);
+  List<PurchaseRecord> get recentPurchases =>
+      List.unmodifiable(_recentPurchases);
+
+  double get monthlySpent => _recentPurchases.fold(
+        0.0,
+        (sum, record) => sum + record.totalCost,
+      );
 
   double get estimatedBasketTotal => _groceryItems.fold(
         0.0,
@@ -71,6 +80,7 @@ class GenieStore extends ChangeNotifier {
         _storage.saveGroceryItems(_groceryItems),
         _storage.savePantryItems(_pantryItems),
         _storage.saveHomeTasks(_homeTasks),
+        _storage.savePurchases(_recentPurchases),
         _storage.saveBudget(_monthlyBudget),
         _storage.markSeeded(),
       ]);
@@ -84,6 +94,9 @@ class GenieStore extends ChangeNotifier {
       _homeTasks
         ..clear()
         ..addAll(await _storage.loadHomeTasks());
+      _recentPurchases
+        ..clear()
+        ..addAll(await _storage.loadPurchases());
       _monthlyBudget = await _storage.loadBudget();
     }
     _currentUser = await _authService.restoreSession();
@@ -250,6 +263,38 @@ class GenieStore extends ChangeNotifier {
           dueLabel: 'Tomorrow',
         ),
       ]);
+
+    _recentPurchases
+      ..clear()
+      ..addAll([
+        PurchaseRecord(
+          id: 'pr1',
+          itemName: 'Extra Virgin Olive Oil',
+          category: 'Pantry',
+          quantity: 1,
+          unit: 'bottle',
+          totalCost: 14.50,
+          purchasedAt: now.subtract(const Duration(days: 1)),
+        ),
+        PurchaseRecord(
+          id: 'pr2',
+          itemName: 'Fresh Strawberries',
+          category: 'Produce',
+          quantity: 2,
+          unit: 'pack',
+          totalCost: 8.80,
+          purchasedAt: now.subtract(const Duration(days: 2)),
+        ),
+        PurchaseRecord(
+          id: 'pr3',
+          itemName: 'Whole Grain Oats',
+          category: 'Pantry',
+          quantity: 1,
+          unit: 'kg',
+          totalCost: 5.20,
+          purchasedAt: now.subtract(const Duration(days: 4)),
+        ),
+      ]);
   }
 
   Future<void> updateBudget(double budget) async {
@@ -342,12 +387,25 @@ class GenieStore extends ChangeNotifier {
           ),
         );
       }
+      _recentPurchases.insert(
+        0,
+        PurchaseRecord(
+          id: _nextId('pr'),
+          itemName: item.name,
+          category: item.category,
+          quantity: item.quantity,
+          unit: item.unit,
+          totalCost: item.lineTotal,
+          purchasedAt: DateTime.now(),
+        ),
+      );
     }
     _groceryItems.removeWhere((item) => item.isChecked);
     notifyListeners();
     await Future.wait([
       _storage.saveGroceryItems(_groceryItems),
       _storage.savePantryItems(_pantryItems),
+      _storage.savePurchases(_recentPurchases),
     ]);
     return checked.length;
   }

@@ -26,8 +26,13 @@ class DashboardScreen extends StatelessWidget {
         final lowStock = store.lowStockItems;
         final expiring = store.expiringSoonItems;
         final budget = store.monthlyBudget;
-        final spent = store.estimatedBasketTotal;
+        final spent = store.monthlySpent;
+        final basketTotal = store.estimatedBasketTotal;
         final budgetRatio = budget > 0 ? (spent / budget).clamp(0.0, 1.0) : 0.0;
+        final remaining = (budget - spent).clamp(0.0, budget);
+        final activeGroceries =
+            store.groceryItems.where((item) => !item.isChecked).take(4).toList();
+        final recentPurchases = store.recentPurchases.take(3).toList();
 
         return SafeArea(
           child: Center(
@@ -55,7 +60,9 @@ class DashboardScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              AppConstants.appTagline,
+                              store.currentUser != null
+                                  ? 'Hi, ${store.currentUser!.name}'
+                                  : AppConstants.appTagline,
                               style: Theme.of(context)
                                   .textTheme
                                   .bodyMedium
@@ -153,7 +160,7 @@ class DashboardScreen extends StatelessWidget {
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
-                              'Basket: \$${spent.toStringAsFixed(2)} / \$${budget.toStringAsFixed(0)}',
+                              'Spent: \$${spent.toStringAsFixed(2)} / \$${budget.toStringAsFixed(0)}',
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w600,
@@ -211,8 +218,7 @@ class DashboardScreen extends StatelessWidget {
                           SummaryCard(
                             icon: Icons.savings_outlined,
                             label: 'Budget Left',
-                            value:
-                                '\$${(budget - spent).clamp(0, budget).toStringAsFixed(0)}',
+                            value: '\$${remaining.toStringAsFixed(0)}',
                             subtitle: 'Edit budget',
                             onTap: () => _showBudgetDialog(context),
                           ),
@@ -220,16 +226,162 @@ class DashboardScreen extends StatelessWidget {
                       );
                     },
                   ),
-                  if (lowStock.isNotEmpty) ...[
-                    const SizedBox(height: 22),
-                    Text(
-                      'Smart Restock Suggestions',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.deepGreen,
+                  const SizedBox(height: 22),
+                  _SectionHeader(
+                    title: 'Monthly Budget',
+                    actionLabel: 'Edit',
+                    onAction: () => _showBudgetDialog(context),
+                  ),
+                  const SizedBox(height: 8),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                '\$${spent.toStringAsFixed(2)} spent',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 16,
+                                  color: AppTheme.deepGreen,
+                                ),
+                              ),
+                              Text(
+                                'Target \$${budget.toStringAsFixed(0)}',
+                                style: TextStyle(
+                                  color: colors.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
+                          const SizedBox(height: 10),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: LinearProgressIndicator(
+                              value: budgetRatio,
+                              minHeight: 10,
+                              backgroundColor: AppTheme.mintTint,
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                AppTheme.primaryGreen,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Remaining: \$${remaining.toStringAsFixed(2)} • Planned basket: \$${basketTotal.toStringAsFixed(2)}',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(color: colors.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 10),
+                  ),
+                  const SizedBox(height: 22),
+                  _SectionHeader(
+                    title: 'Grocery Lists',
+                    actionLabel: 'View all',
+                    onAction: () => onNavigate(1),
+                  ),
+                  const SizedBox(height: 8),
+                  Card(
+                    child: activeGroceries.isEmpty
+                        ? const Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text('All grocery items are checked off!'),
+                          )
+                        : Column(
+                            children: activeGroceries
+                                .map(
+                                  (item) => ListTile(
+                                    leading: Checkbox(
+                                      value: item.isChecked,
+                                      onChanged: (_) =>
+                                          store.toggleGroceryItem(item.id),
+                                    ),
+                                    title: Text(
+                                      item.name,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      '${item.quantity} ${item.unit} • ${item.category}',
+                                    ),
+                                    trailing: Text(
+                                      '\$${item.lineTotal.toStringAsFixed(2)}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.primaryGreen,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                  ),
+                  const SizedBox(height: 22),
+                  const _SectionHeader(title: 'Recent Purchases'),
+                  const SizedBox(height: 8),
+                  Card(
+                    child: recentPurchases.isEmpty
+                        ? const Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Text('No recent purchases recorded yet.'),
+                          )
+                        : Column(
+                            children: recentPurchases
+                                .map(
+                                  (purchase) => ListTile(
+                                    leading: CircleAvatar(
+                                      backgroundColor: AppTheme.mintTint,
+                                      child: const Icon(
+                                        Icons.receipt_long_outlined,
+                                        color: AppTheme.primaryGreen,
+                                        size: 20,
+                                      ),
+                                    ),
+                                    title: Text(
+                                      purchase.itemName,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      '${purchase.quantity} ${purchase.unit} • ${_formatDate(purchase.purchasedAt)}',
+                                    ),
+                                    trailing: Text(
+                                      '\$${purchase.totalCost.toStringAsFixed(2)}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                  ),
+                  const SizedBox(height: 22),
+                  _SectionHeader(
+                    title: 'Suggested Items',
+                    actionLabel: 'Pantry',
+                    onAction: () => onNavigate(2),
+                  ),
+                  const SizedBox(height: 8),
+                  if (lowStock.isEmpty)
+                    const Card(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text('Pantry stock looks healthy right now.'),
+                      ),
+                    )
+                  else
                     ...lowStock.map(
                       (item) => Card(
                         margin: const EdgeInsets.only(bottom: 10),
@@ -267,7 +419,6 @@ class DashboardScreen extends StatelessWidget {
                         ),
                       ),
                     ),
-                  ],
                 ],
               ),
             ),
@@ -275,6 +426,16 @@ class DashboardScreen extends StatelessWidget {
         );
       },
     );
+  }
+
+  String _formatDate(DateTime date) {
+    final now = DateTime.now();
+    final diff = DateTime(now.year, now.month, now.day)
+        .difference(DateTime(date.year, date.month, date.day))
+        .inDays;
+    if (diff == 0) return 'Today';
+    if (diff == 1) return 'Yesterday';
+    return '$diff days ago';
   }
 
   Future<void> _showBudgetDialog(BuildContext context) async {
@@ -311,6 +472,39 @@ class DashboardScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.title,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          title,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: AppTheme.deepGreen,
+              ),
+        ),
+        if (actionLabel != null && onAction != null)
+          TextButton(
+            onPressed: onAction,
+            child: Text(actionLabel!),
+          ),
+      ],
     );
   }
 }

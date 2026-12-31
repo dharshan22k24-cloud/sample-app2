@@ -5,6 +5,7 @@ import '../core/app_constants.dart';
 import '../models/grocery_item.dart';
 import '../models/home_task.dart';
 import '../models/pantry_item.dart';
+import '../models/purchase_record.dart';
 
 /// Persists Grocery Genie data locally as JSON files.
 class StorageService {
@@ -78,6 +79,14 @@ class StorageService {
   Future<void> saveHomeTasks(List<HomeTask> tasks) => _saveList(
         'homeTasks',
         tasks.map((task) => task.toJson()).toList(),
+      );
+
+  Future<List<PurchaseRecord>> loadPurchases() =>
+      _loadList('purchases', PurchaseRecord.fromJson);
+
+  Future<void> savePurchases(List<PurchaseRecord> purchases) => _saveList(
+        'purchases',
+        purchases.map((p) => p.toJson()).toList(),
       );
 
   Future<List<T>> _loadList<T>(
