@@ -147,4 +147,24 @@ void main() {
     await store.updateBudget(10);
     expect(store.isBudgetExceeded, isTrue);
   });
+
+  test('recordExpense and removePurchaseRecord update purchase history', () async {
+    final store = GenieStore(storage: StorageService(baseDirectory: tempDir));
+    await store.initialize();
+
+    final initialCount = store.recentPurchases.length;
+    await store.recordExpense(
+      itemName: 'Sparkling Water',
+      category: 'Beverages',
+      quantity: 2,
+      unit: 'pack',
+      totalCost: 9.50,
+    );
+    expect(store.recentPurchases.length, initialCount + 1);
+    final created = store.recentPurchases.first;
+    expect(created.itemName, 'Sparkling Water');
+
+    await store.removePurchaseRecord(created.id);
+    expect(store.recentPurchases.length, initialCount);
+  });
 }

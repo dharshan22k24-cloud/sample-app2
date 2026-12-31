@@ -435,6 +435,39 @@ class GenieStore extends ChangeNotifier {
     await _storage.saveBudget(_monthlyBudget);
   }
 
+  Future<void> recordExpense({
+    required String itemName,
+    required String category,
+    required int quantity,
+    required String unit,
+    required double totalCost,
+    DateTime? purchasedAt,
+  }) async {
+    final trimmed = itemName.trim();
+    if (trimmed.isEmpty || totalCost < 0) return;
+
+    _recentPurchases.insert(
+      0,
+      PurchaseRecord(
+        id: _nextId('pr'),
+        itemName: trimmed,
+        category: category,
+        quantity: quantity < 1 ? 1 : quantity,
+        unit: unit,
+        totalCost: totalCost,
+        purchasedAt: purchasedAt ?? DateTime.now(),
+      ),
+    );
+    notifyListeners();
+    await _storage.savePurchases(_recentPurchases);
+  }
+
+  Future<void> removePurchaseRecord(String id) async {
+    _recentPurchases.removeWhere((p) => p.id == id);
+    notifyListeners();
+    await _storage.savePurchases(_recentPurchases);
+  }
+
   Future<void> addGroceryItem({
     required String name,
     required String category,

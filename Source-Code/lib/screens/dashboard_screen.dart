@@ -4,6 +4,7 @@ import '../core/app_constants.dart';
 import '../providers/genie_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/summary_card.dart';
+import 'expenses_screen.dart';
 
 /// Responsive green-and-white home dashboard for Grocery Genie (GG-001).
 class DashboardScreen extends StatelessWidget {
@@ -368,7 +369,15 @@ class DashboardScreen extends StatelessWidget {
                           ),
                   ),
                   const SizedBox(height: 22),
-                  const _SectionHeader(title: 'Recent Purchases'),
+                  _SectionHeader(
+                    title: 'Recent Purchases',
+                    actionLabel: 'History',
+                    onAction: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ExpensesScreen(store: store),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   Card(
                     child: recentPurchases.isEmpty
