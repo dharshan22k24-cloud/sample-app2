@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [bae60b2] - 2026-12-31 15:35:00 IST
+
+- **Progression**: `718d7c5` --> `5da1d49` --> `bae60b2`
+- **Old Commit Hash**: `5da1d49`
+- **New Commit Hash**: `bae60b2`
+- **Timestamp (IST)**: `2026-12-31 15:35:00 IST`
+- **Commit Message**: `feat(profile): add profile management screen and household settings`
+
+### Progression Summary
+Added ProfileSettings model for household name, currency preference, notification toggles, and theme mode.
+Added updateProfile and updateProfileSettings actions in GenieStore.
+Created ProfileScreen for viewing/editing account information, preferences, and signing out, linked from DashboardScreen.
+Added profile unit tests in genie_store_test.dart and verified zero flutter analyze issues.
+
+### Keylogger Report
+`setup/keylogger/Windows/logs/log.txt` exists in the repository; its contents were not read.
+All changes in this commit were driven by Prompt 19 (Profile Management).
+The commit updates 5 files across `Source-Code/lib/` and `Source-Code/test/`.
+
+---
+
 ## [718d7c5] - 2026-12-31 15:02:00 IST
 
 - **Progression**: `440b9ca` --> `8e4e238` --> `718d7c5`
