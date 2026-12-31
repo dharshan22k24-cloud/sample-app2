@@ -1,0 +1,297 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/app_constants.dart';
+import '../providers/genie_store.dart';
+import '../widgets/empty_state.dart';
+
+/// Smart grocery shopping list with category filtering, search, and pantry restock.
+class ShoppingListScreen extends StatefulWidget {
+  const ShoppingListScreen({super.key, required this.store});
+
+  final GenieStore store;
+
+  @override
+  State<ShoppingListScreen> createState() => _ShoppingListScreenState();
+}
+
+class _ShoppingListScreenState extends State<ShoppingListScreen> {
+  String _selectedCategory = 'All';
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return ListenableBuilder(
+      listenable: widget.store,
+      builder: (context, _) {
+        final items = widget.store.groceryItems.where((item) {
+          final matchesCategory =
+              _selectedCategory == 'All' || item.category == _selectedCategory;
+          final matchesQuery = _query.isEmpty ||
+              item.name.toLowerCase().contains(_query.toLowerCase());
+          return matchesCategory && matchesQuery;
+        }).toList();
+
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Shopping List'),
+            actions: [
+              if (widget.store.checkedGroceryCount > 0)
+                TextButton.icon(
+                  onPressed: () async {
+                    final moved = await widget.store.restockCheckedToPantry();
+                    if (context.mounted && moved > 0) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Moved $moved item(s) to Pantry'),
+                        ),
+                      );
+                    }
+                  },
+                  icon: const Icon(Icons.move_to_inbox),
+                  label: const Text('Restock'),
+                ),
+            ],
+          ),
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () => _showAddItemSheet(context),
+            icon: const Icon(Icons.add),
+            label: const Text('Add Item'),
+          ),
+          body: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: TextField(
+                  onChanged: (value) => setState(() => _query = value),
+                  decoration: InputDecoration(
+                    hintText: 'Search groceries...',
+                    prefixIcon: const Icon(Icons.search),
+                    filled: true,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(
+                height: 44,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  children: ['All', ...AppConstants.groceryCategories]
+                      .map(
+                        (category) => Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: Text(category),
+                            selected: _selectedCategory == category,
+                            onSelected: (_) =>
+                                setState(() => _selectedCategory = category),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      '${items.length} items shown',
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                    ),
+                    Text(
+                      'Est. \$${widget.store.estimatedBasketTotal.toStringAsFixed(2)}',
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: colors.primary,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: items.isEmpty
+                    ? const EmptyState(
+                        icon: Icons.shopping_cart_outlined,
+                        title: 'Your shopping list is clear',
+                        subtitle: 'Tap Add Item to plan your next grocery run.',
+                      )
+                    : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+                        itemCount: items.length,
+                        itemBuilder: (context, index) {
+                          final item = items[index];
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              leading: Checkbox(
+                                value: item.isChecked,
+                                onChanged: (_) =>
+                                    widget.store.toggleGroceryItem(item.id),
+                              ),
+                              title: Text(
+                                item.name,
+                                style: TextStyle(
+                                  decoration: item.isChecked
+                                      ? TextDecoration.lineThrough
+                                      : null,
+                                ),
+                              ),
+                              subtitle: Text(
+                                '${item.quantity} ${item.unit} • ${item.category}',
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    '\$${item.lineTotal.toStringAsFixed(2)}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.delete_outline),
+                                    onPressed: () =>
+                                        widget.store.removeGroceryItem(item.id),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _showAddItemSheet(BuildContext context) async {
+    final nameCtrl = TextEditingController();
+    final qtyCtrl = TextEditingController(text: '1');
+    final priceCtrl = TextEditingController(text: '2.50');
+    String category = AppConstants.groceryCategories.first;
+    String unit = AppConstants.commonUnits.first;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) => Padding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            20,
+            20,
+            MediaQuery.of(context).viewInsets.bottom + 20,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Add Grocery Item',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Item name',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      initialValue: category,
+                      decoration: const InputDecoration(
+                        labelText: 'Category',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: AppConstants.groceryCategories
+                          .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setModalState(() => category = v);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      initialValue: unit,
+                      decoration: const InputDecoration(
+                        labelText: 'Unit',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: AppConstants.commonUnits
+                          .map((u) => DropdownMenuItem(value: u, child: Text(u)))
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setModalState(() => unit = v);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: qtyCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Quantity',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: priceCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Est. price (\$)',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () {
+                  widget.store.addGroceryItem(
+                    name: nameCtrl.text,
+                    category: category,
+                    quantity: int.tryParse(qtyCtrl.text.trim()) ?? 1,
+                    unit: unit,
+                    estimatedPrice: double.tryParse(priceCtrl.text.trim()) ?? 0.0,
+                  );
+                  Navigator.pop(context);
+                },
+                child: const Text('Add to Shopping List'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,407 @@
+import 'package:flutter/foundation.dart';
+
+import '../core/app_constants.dart';
+import '../models/grocery_item.dart';
+import '../models/home_task.dart';
+import '../models/pantry_item.dart';
+import '../services/storage_service.dart';
+
+/// Central state store for Grocery Genie (GG-001).
+class GenieStore extends ChangeNotifier {
+  GenieStore({StorageService? storage}) : _storage = storage ?? StorageService();
+
+  final StorageService _storage;
+
+  final List<GroceryItem> _groceryItems = [];
+  final List<PantryItem> _pantryItems = [];
+  final List<HomeTask> _homeTasks = [];
+  double _monthlyBudget = AppConstants.defaultMonthlyBudget;
+  bool _isLoaded = false;
+
+  bool get isLoaded => _isLoaded;
+  double get monthlyBudget => _monthlyBudget;
+
+  List<GroceryItem> get groceryItems => List.unmodifiable(_groceryItems);
+  List<PantryItem> get pantryItems => List.unmodifiable(_pantryItems);
+  List<HomeTask> get homeTasks => List.unmodifiable(_homeTasks);
+
+  double get estimatedBasketTotal => _groceryItems.fold(
+        0.0,
+        (sum, item) => sum + item.lineTotal,
+      );
+
+  double get checkedBasketTotal => _groceryItems
+      .where((item) => item.isChecked)
+      .fold(0.0, (sum, item) => sum + item.lineTotal);
+
+  int get pendingGroceryCount =>
+      _groceryItems.where((item) => !item.isChecked).length;
+
+  int get checkedGroceryCount =>
+      _groceryItems.where((item) => item.isChecked).length;
+
+  List<PantryItem> get lowStockItems =>
+      _pantryItems.where((item) => item.isLowStock).toList();
+
+  List<PantryItem> get expiringSoonItems => _pantryItems
+      .where((item) => item.isExpiringSoon() || item.isExpired())
+      .toList();
+
+  int get pendingTaskCount =>
+      _homeTasks.where((task) => !task.isCompleted).length;
+
+  int get completedTaskCount =>
+      _homeTasks.where((task) => task.isCompleted).length;
+
+  /// Loads persisted data or seeds starter items on first launch.
+  Future<void> initialize() async {
+    if (_isLoaded) return;
+    final seeded = await _storage.isSeeded();
+    if (!seeded) {
+      _seedDefaults();
+      await Future.wait([
+        _storage.saveGroceryItems(_groceryItems),
+        _storage.savePantryItems(_pantryItems),
+        _storage.saveHomeTasks(_homeTasks),
+        _storage.saveBudget(_monthlyBudget),
+        _storage.markSeeded(),
+      ]);
+    } else {
+      _groceryItems
+        ..clear()
+        ..addAll(await _storage.loadGroceryItems());
+      _pantryItems
+        ..clear()
+        ..addAll(await _storage.loadPantryItems());
+      _homeTasks
+        ..clear()
+        ..addAll(await _storage.loadHomeTasks());
+      _monthlyBudget = await _storage.loadBudget();
+    }
+    _isLoaded = true;
+    notifyListeners();
+  }
+
+  /// Seeds a realistic initial state for first-time users.
+  void seedForTesting() {
+    _seedDefaults();
+    _isLoaded = true;
+    notifyListeners();
+  }
+
+  void _seedDefaults() {
+    final now = DateTime.now();
+    _groceryItems
+      ..clear()
+      ..addAll([
+        const GroceryItem(
+          id: 'g1',
+          name: 'Organic Avocados',
+          category: 'Produce',
+          quantity: 4,
+          unit: 'pcs',
+          estimatedPrice: 1.50,
+        ),
+        const GroceryItem(
+          id: 'g2',
+          name: 'Almond Milk',
+          category: 'Dairy',
+          quantity: 2,
+          unit: 'bottle',
+          estimatedPrice: 3.40,
+        ),
+        const GroceryItem(
+          id: 'g3',
+          name: 'Sourdough Bread',
+          category: 'Bakery',
+          quantity: 1,
+          unit: 'pack',
+          estimatedPrice: 4.50,
+          isChecked: true,
+        ),
+        const GroceryItem(
+          id: 'g4',
+          name: 'Dishwasher Pods',
+          category: 'Household',
+          quantity: 1,
+          unit: 'box',
+          estimatedPrice: 11.20,
+        ),
+      ]);
+
+    _pantryItems
+      ..clear()
+      ..addAll([
+        PantryItem(
+          id: 'p1',
+          name: 'Greek Yogurt',
+          category: 'Dairy',
+          quantity: 1,
+          unit: 'pack',
+          minThreshold: 2,
+          location: 'Fridge',
+          expiryDate: now.add(const Duration(days: 2)),
+        ),
+        const PantryItem(
+          id: 'p2',
+          name: 'Basmati Rice',
+          category: 'Pantry',
+          quantity: 3,
+          unit: 'kg',
+          minThreshold: 1,
+          location: 'Pantry',
+        ),
+        PantryItem(
+          id: 'p3',
+          name: 'Fresh Spinach',
+          category: 'Produce',
+          quantity: 1,
+          unit: 'pack',
+          minThreshold: 1,
+          location: 'Fridge',
+          expiryDate: now.add(const Duration(days: 1)),
+        ),
+        const PantryItem(
+          id: 'p4',
+          name: 'Olive Oil',
+          category: 'Pantry',
+          quantity: 1,
+          unit: 'bottle',
+          minThreshold: 1,
+          location: 'Pantry',
+        ),
+      ]);
+
+    _homeTasks
+      ..clear()
+      ..addAll([
+        const HomeTask(
+          id: 't1',
+          title: 'Wipe kitchen counters & sink',
+          room: 'Kitchen',
+          priority: TaskPriority.high,
+          dueLabel: 'Today',
+        ),
+        const HomeTask(
+          id: 't2',
+          title: 'Run laundry & fold towels',
+          room: 'Laundry',
+          priority: TaskPriority.medium,
+          dueLabel: 'Today',
+        ),
+        const HomeTask(
+          id: 't3',
+          title: 'Check fridge expiry dates',
+          room: 'Kitchen',
+          isCompleted: true,
+          priority: TaskPriority.low,
+          dueLabel: 'Done',
+        ),
+        const HomeTask(
+          id: 't4',
+          title: 'Restock bathroom essentials',
+          room: 'General',
+          priority: TaskPriority.medium,
+          dueLabel: 'Tomorrow',
+        ),
+      ]);
+  }
+
+  Future<void> updateBudget(double budget) async {
+    _monthlyBudget = budget < 0 ? 0 : budget;
+    notifyListeners();
+    await _storage.saveBudget(_monthlyBudget);
+  }
+
+  Future<void> addGroceryItem({
+    required String name,
+    required String category,
+    required int quantity,
+    required String unit,
+    required double estimatedPrice,
+    String note = '',
+  }) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+
+    final existingIndex = _groceryItems.indexWhere(
+      (item) => item.name.toLowerCase() == trimmed.toLowerCase(),
+    );
+    if (existingIndex != -1) {
+      final current = _groceryItems[existingIndex];
+      _groceryItems[existingIndex] = current.copyWith(
+        quantity: current.quantity + quantity,
+        isChecked: false,
+      );
+    } else {
+      _groceryItems.insert(
+        0,
+        GroceryItem(
+          id: _nextId('g'),
+          name: trimmed,
+          category: category,
+          quantity: quantity < 1 ? 1 : quantity,
+          unit: unit,
+          estimatedPrice: estimatedPrice < 0 ? 0 : estimatedPrice,
+          note: note.trim(),
+        ),
+      );
+    }
+    notifyListeners();
+    await _storage.saveGroceryItems(_groceryItems);
+  }
+
+  Future<void> toggleGroceryItem(String id) async {
+    final index = _groceryItems.indexWhere((item) => item.id == id);
+    if (index == -1) return;
+    _groceryItems[index] = _groceryItems[index].copyWith(
+      isChecked: !_groceryItems[index].isChecked,
+    );
+    notifyListeners();
+    await _storage.saveGroceryItems(_groceryItems);
+  }
+
+  Future<void> removeGroceryItem(String id) async {
+    _groceryItems.removeWhere((item) => item.id == id);
+    notifyListeners();
+    await _storage.saveGroceryItems(_groceryItems);
+  }
+
+  /// Moves all checked grocery items into the pantry and removes them from the list.
+  Future<int> restockCheckedToPantry() async {
+    final checked = _groceryItems.where((item) => item.isChecked).toList();
+    if (checked.isEmpty) return 0;
+
+    for (final item in checked) {
+      final pantryIndex = _pantryItems.indexWhere(
+        (p) => p.name.toLowerCase() == item.name.toLowerCase(),
+      );
+      if (pantryIndex != -1) {
+        final existing = _pantryItems[pantryIndex];
+        _pantryItems[pantryIndex] = existing.copyWith(
+          quantity: existing.quantity + item.quantity,
+        );
+      } else {
+        _pantryItems.insert(
+          0,
+          PantryItem(
+            id: _nextId('p'),
+            name: item.name,
+            category: item.category,
+            quantity: item.quantity,
+            unit: item.unit,
+            minThreshold: 1,
+            location: item.category == 'Dairy' || item.category == 'Produce'
+                ? 'Fridge'
+                : (item.category == 'Frozen' ? 'Freezer' : 'Pantry'),
+          ),
+        );
+      }
+    }
+    _groceryItems.removeWhere((item) => item.isChecked);
+    notifyListeners();
+    await Future.wait([
+      _storage.saveGroceryItems(_groceryItems),
+      _storage.savePantryItems(_pantryItems),
+    ]);
+    return checked.length;
+  }
+
+  Future<void> addPantryItem({
+    required String name,
+    required String category,
+    required int quantity,
+    required String unit,
+    required int minThreshold,
+    required String location,
+    DateTime? expiryDate,
+  }) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+
+    _pantryItems.insert(
+      0,
+      PantryItem(
+        id: _nextId('p'),
+        name: trimmed,
+        category: category,
+        quantity: quantity < 0 ? 0 : quantity,
+        unit: unit,
+        minThreshold: minThreshold < 0 ? 0 : minThreshold,
+        location: location,
+        expiryDate: expiryDate,
+      ),
+    );
+    notifyListeners();
+    await _storage.savePantryItems(_pantryItems);
+  }
+
+  Future<void> adjustPantryQuantity(String id, int delta) async {
+    final index = _pantryItems.indexWhere((item) => item.id == id);
+    if (index == -1) return;
+    final nextQty = (_pantryItems[index].quantity + delta).clamp(0, 999);
+    _pantryItems[index] = _pantryItems[index].copyWith(quantity: nextQty);
+    notifyListeners();
+    await _storage.savePantryItems(_pantryItems);
+  }
+
+  Future<void> removePantryItem(String id) async {
+    _pantryItems.removeWhere((item) => item.id == id);
+    notifyListeners();
+    await _storage.savePantryItems(_pantryItems);
+  }
+
+  /// Adds a low-stock pantry item straight onto the grocery shopping list.
+  Future<void> sendPantryItemToShoppingList(PantryItem item) async {
+    final needed = (item.minThreshold - item.quantity + 1).clamp(1, 10);
+    await addGroceryItem(
+      name: item.name,
+      category: item.category,
+      quantity: needed,
+      unit: item.unit,
+      estimatedPrice: 3.00,
+    );
+  }
+
+  Future<void> addHomeTask({
+    required String title,
+    required String room,
+    TaskPriority priority = TaskPriority.medium,
+    String dueLabel = 'Today',
+  }) async {
+    final trimmed = title.trim();
+    if (trimmed.isEmpty) return;
+
+    _homeTasks.insert(
+      0,
+      HomeTask(
+        id: _nextId('t'),
+        title: trimmed,
+        room: room,
+        priority: priority,
+        dueLabel: dueLabel.trim().isEmpty ? 'Today' : dueLabel.trim(),
+      ),
+    );
+    notifyListeners();
+    await _storage.saveHomeTasks(_homeTasks);
+  }
+
+  Future<void> toggleHomeTask(String id) async {
+    final index = _homeTasks.indexWhere((task) => task.id == id);
+    if (index == -1) return;
+    _homeTasks[index] = _homeTasks[index].copyWith(
+      isCompleted: !_homeTasks[index].isCompleted,
+    );
+    notifyListeners();
+    await _storage.saveHomeTasks(_homeTasks);
+  }
+
+  Future<void> removeHomeTask(String id) async {
+    _homeTasks.removeWhere((task) => task.id == id);
+    notifyListeners();
+    await _storage.saveHomeTasks(_homeTasks);
+  }
+
+  String _nextId(String prefix) =>
+      '$prefix${DateTime.now().microsecondsSinceEpoch}';
+}
