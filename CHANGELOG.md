@@ -4,6 +4,22 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [Prompt 22] - 2026-12-31 20:07:00 IST
+
+- **Progression**: `4e6fc2c` --> `d753386` --> `Prompt 22 (Responsive)`
+- **Commit Message**: `feat(responsive): add mobile, tablet, and extended desktop navigation breakpoints`
+
+### Progression Summary
+Added Responsive utility defining mobile (<600px), tablet (600–1024px), and desktop (>=1024px) breakpoints and max-width constraints.
+Updated GroceryGenieApp shell to use bottom NavigationBar on mobile, compact NavigationRail on tablet, and extended NavigationRail on desktop.
+Verified zero static analysis issues with flutter analyze.
+
+### Keylogger Report
+`setup/keylogger/Windows/logs/log.txt` exists in the repository; its contents were not read.
+All changes in this commit were driven by Prompt 22 (Responsive Design).
+
+---
+
 ## [Prompt 21] - 2026-12-31 20:06:00 IST
 
 - **Progression**: `f385ede` --> `49adef5` --> `Prompt 21 (Validators)`
