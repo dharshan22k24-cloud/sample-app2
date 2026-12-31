@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import '../core/app_constants.dart';
@@ -6,133 +5,93 @@ import '../models/grocery_item.dart';
 import '../models/home_task.dart';
 import '../models/pantry_item.dart';
 import '../models/purchase_record.dart';
+import 'app_database.dart';
 
-/// Persists Grocery Genie data locally as JSON files.
+/// Persists GroceryGenie data using the schema-versioned [AppDatabase].
 class StorageService {
-  StorageService({Directory? baseDirectory})
-      : _baseDirectory = baseDirectory ?? Directory.systemTemp;
+  StorageService({Directory? baseDirectory, AppDatabase? database})
+      : _db = database ?? AppDatabase(baseDirectory: baseDirectory);
 
-  final Directory _baseDirectory;
+  final AppDatabase _db;
 
-  File _file(String name) =>
-      File('${_baseDirectory.path}${Platform.pathSeparator}gg001_$name.json');
-
-  Future<Map<String, dynamic>> _readState() async {
-    final file = _file('state');
-    if (!await file.exists()) return {};
-    try {
-      final raw = await file.readAsString();
-      if (raw.isEmpty) return {};
-      return jsonDecode(raw) as Map<String, dynamic>;
-    } catch (_) {
-      return {};
-    }
-  }
-
-  Future<void> _writeState(Map<String, dynamic> state) async {
-    final file = _file('state');
-    await file.writeAsString(jsonEncode(state));
-  }
+  AppDatabase get database => _db;
 
   Future<bool> isSeeded() async {
-    final state = await _readState();
-    return state['seeded'] as bool? ?? false;
+    final meta = await _db.readObject(AppDatabase.tableMeta);
+    return meta?['seeded'] as bool? ?? false;
   }
 
   Future<void> markSeeded() async {
-    final state = await _readState();
-    state['seeded'] = true;
-    await _writeState(state);
+    final meta = await _db.readObject(AppDatabase.tableMeta) ?? {};
+    meta['seeded'] = true;
+    await _db.writeObject(AppDatabase.tableMeta, meta);
   }
 
   Future<double> loadBudget() async {
-    final state = await _readState();
-    return (state['budget'] as num?)?.toDouble() ??
+    final meta = await _db.readObject(AppDatabase.tableMeta);
+    return (meta?['budget'] as num?)?.toDouble() ??
         AppConstants.defaultMonthlyBudget;
   }
 
   Future<void> saveBudget(double budget) async {
-    final state = await _readState();
-    state['budget'] = budget;
-    await _writeState(state);
+    final meta = await _db.readObject(AppDatabase.tableMeta) ?? {};
+    meta['budget'] = budget;
+    await _db.writeObject(AppDatabase.tableMeta, meta);
   }
 
-  Future<List<GroceryItem>> loadGroceryItems() =>
-      _loadList('groceryItems', GroceryItem.fromJson);
+  Future<List<GroceryItem>> loadGroceryItems() async {
+    final rows = await _db.queryTable(AppDatabase.tableGroceryItems);
+    return rows.map(GroceryItem.fromJson).toList();
+  }
 
-  Future<void> saveGroceryItems(List<GroceryItem> items) => _saveList(
-        'groceryItems',
+  Future<void> saveGroceryItems(List<GroceryItem> items) => _db.replaceTable(
+        AppDatabase.tableGroceryItems,
         items.map((item) => item.toJson()).toList(),
       );
 
-  Future<List<PantryItem>> loadPantryItems() =>
-      _loadList('pantryItems', PantryItem.fromJson);
+  Future<List<PantryItem>> loadPantryItems() async {
+    final rows = await _db.queryTable(AppDatabase.tablePantryItems);
+    return rows.map(PantryItem.fromJson).toList();
+  }
 
-  Future<void> savePantryItems(List<PantryItem> items) => _saveList(
-        'pantryItems',
+  Future<void> savePantryItems(List<PantryItem> items) => _db.replaceTable(
+        AppDatabase.tablePantryItems,
         items.map((item) => item.toJson()).toList(),
       );
 
-  Future<List<HomeTask>> loadHomeTasks() =>
-      _loadList('homeTasks', HomeTask.fromJson);
+  Future<List<HomeTask>> loadHomeTasks() async {
+    final rows = await _db.queryTable(AppDatabase.tableHomeTasks);
+    return rows.map(HomeTask.fromJson).toList();
+  }
 
-  Future<void> saveHomeTasks(List<HomeTask> tasks) => _saveList(
-        'homeTasks',
+  Future<void> saveHomeTasks(List<HomeTask> tasks) => _db.replaceTable(
+        AppDatabase.tableHomeTasks,
         tasks.map((task) => task.toJson()).toList(),
       );
 
-  Future<List<PurchaseRecord>> loadPurchases() =>
-      _loadList('purchases', PurchaseRecord.fromJson);
-
-  Future<void> savePurchases(List<PurchaseRecord> purchases) => _saveList(
-        'purchases',
-        purchases.map((p) => p.toJson()).toList(),
-      );
-
-  Future<List<T>> _loadList<T>(
-    String key,
-    T Function(Map<String, dynamic>) fromJson,
-  ) async {
-    final state = await _readState();
-    final rawList = state[key];
-    if (rawList is! List<dynamic>) return [];
-    return rawList.whereType<Map<String, dynamic>>().map(fromJson).toList();
+  Future<List<PurchaseRecord>> loadPurchases() async {
+    final rows = await _db.queryTable(AppDatabase.tablePurchaseHistory);
+    return rows.map(PurchaseRecord.fromJson).toList();
   }
 
-  Future<void> _saveList(String key, List<Map<String, dynamic>> data) async {
-    final prefs = await _readState();
-    prefs[key] = data;
-    await _writeState(prefs);
+  Future<void> savePurchases(List<PurchaseRecord> purchases) async {
+    final serialized = purchases.map((p) => p.toJson()).toList();
+    await _db.replaceTable(AppDatabase.tablePurchaseHistory, serialized);
+    await _db.replaceTable(AppDatabase.tableExpenses, serialized);
   }
 
-  Future<List<Map<String, dynamic>>> loadUsers() async {
-    final state = await _readState();
-    final raw = state['users'];
-    if (raw is! List<dynamic>) return [];
-    return raw.whereType<Map<String, dynamic>>().toList();
-  }
+  Future<List<Map<String, dynamic>>> loadUsers() =>
+      _db.queryTable(AppDatabase.tableUsers);
 
-  Future<void> saveUsers(List<Map<String, dynamic>> users) async {
-    final state = await _readState();
-    state['users'] = users;
-    await _writeState(state);
-  }
+  Future<void> saveUsers(List<Map<String, dynamic>> users) =>
+      _db.replaceTable(AppDatabase.tableUsers, users);
 
-  Future<Map<String, dynamic>?> loadSession() async {
-    final state = await _readState();
-    final raw = state['session'];
-    return raw is Map<String, dynamic> ? raw : null;
-  }
+  Future<Map<String, dynamic>?> loadSession() =>
+      _db.readObject(AppDatabase.tableSession);
 
-  Future<void> saveSession(Map<String, dynamic> session) async {
-    final state = await _readState();
-    state['session'] = session;
-    await _writeState(state);
-  }
+  Future<void> saveSession(Map<String, dynamic> session) =>
+      _db.writeObject(AppDatabase.tableSession, session);
 
-  Future<void> clearSession() async {
-    final state = await _readState();
-    state.remove('session');
-    await _writeState(state);
-  }
+  Future<void> clearSession() =>
+      _db.writeObject(AppDatabase.tableSession, null);
 }
