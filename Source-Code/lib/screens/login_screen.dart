@@ -1,17 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
+import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 
 /// Professional green-and-white login screen for Grocery Genie (GG-001).
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
     super.key,
-    required this.onLoginSuccess,
+    required this.onLogin,
     this.onNavigateToSignup,
   });
 
-  final ValueChanged<String> onLoginSuccess;
+  final Future<void> Function(String email, String password) onLogin;
   final VoidCallback? onNavigateToSignup;
 
   @override
@@ -25,6 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _obscurePassword = true;
   bool _isSubmitting = false;
+  String? _errorMessage;
 
   @override
   void dispose() {
@@ -38,8 +40,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (trimmed.isEmpty) {
       return 'Please enter your email address';
     }
-    final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-    if (!emailRegex.hasMatch(trimmed)) {
+    if (!AuthService.isValidEmail(trimmed)) {
       return 'Please enter a valid email address';
     }
     return null;
@@ -58,11 +59,20 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    setState(() => _isSubmitting = true);
-    await Future<void>.delayed(const Duration(milliseconds: 150));
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
-    widget.onLoginSuccess(_emailController.text.trim());
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+    try {
+      await widget.onLogin(
+        _emailController.text.trim(),
+        _passwordController.text,
+      );
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _errorMessage = e.message);
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   Future<void> _showForgotPasswordDialog() async {
@@ -241,7 +251,22 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: const Text('Forgot Password?'),
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 16),
+                        if (_errorMessage != null) ...[
+                          Container(
+                            key: const Key('login_error_banner'),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: colors.errorContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              _errorMessage!,
+                              style: TextStyle(color: colors.onErrorContainer),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         FilledButton(
                           key: const Key('login_submit_button'),
                           onPressed: _isSubmitting ? null : _submit,

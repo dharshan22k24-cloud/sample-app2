@@ -1,17 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
+import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 
 /// Professional green-and-white registration page for Grocery Genie (GG-001).
 class SignupScreen extends StatefulWidget {
   const SignupScreen({
     super.key,
-    required this.onSignupSuccess,
+    required this.onSignup,
     required this.onNavigateToLogin,
   });
 
-  final ValueChanged<String> onSignupSuccess;
+  final Future<void> Function(String name, String email, String password)
+      onSignup;
   final VoidCallback onNavigateToLogin;
 
   @override
@@ -28,6 +30,7 @@ class _SignupScreenState extends State<SignupScreen> {
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
   bool _isSubmitting = false;
+  String? _errorMessage;
 
   @override
   void dispose() {
@@ -50,8 +53,7 @@ class _SignupScreenState extends State<SignupScreen> {
     if (trimmed.isEmpty) {
       return 'Please enter your email address';
     }
-    final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-    if (!emailRegex.hasMatch(trimmed)) {
+    if (!AuthService.isValidEmail(trimmed)) {
       return 'Please enter a valid email address';
     }
     return null;
@@ -62,10 +64,7 @@ class _SignupScreenState extends State<SignupScreen> {
     if (text.isEmpty) {
       return 'Please enter a password';
     }
-    if (text.length < 6) {
-      return 'Password must be at least 6 characters';
-    }
-    return null;
+    return AuthService.validatePasswordStrength(text);
   }
 
   String? _validateConfirmPassword(String? value) {
@@ -80,11 +79,21 @@ class _SignupScreenState extends State<SignupScreen> {
 
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    setState(() => _isSubmitting = true);
-    await Future<void>.delayed(const Duration(milliseconds: 150));
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
-    widget.onSignupSuccess(_emailController.text.trim());
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+    try {
+      await widget.onSignup(
+        _nameController.text.trim(),
+        _emailController.text.trim(),
+        _passwordController.text,
+      );
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _errorMessage = e.message);
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   @override
@@ -251,6 +260,21 @@ class _SignupScreenState extends State<SignupScreen> {
                           ),
                         ),
                         const SizedBox(height: 20),
+                        if (_errorMessage != null) ...[
+                          Container(
+                            key: const Key('signup_error_banner'),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: colors.errorContainer,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              _errorMessage!,
+                              style: TextStyle(color: colors.onErrorContainer),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         FilledButton(
                           key: const Key('signup_submit_button'),
                           onPressed: _isSubmitting ? null : _submit,

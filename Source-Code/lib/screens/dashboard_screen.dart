@@ -64,21 +64,33 @@ class DashboardScreen extends StatelessWidget {
                           ],
                         ),
                       ),
-                      Chip(
-                        backgroundColor: Colors.white,
-                        side: const BorderSide(color: AppTheme.mintBorder),
-                        label: const Text(
-                          AppConstants.appId,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.primaryGreen,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Chip(
+                            backgroundColor: Colors.white,
+                            side: const BorderSide(color: AppTheme.mintBorder),
+                            label: const Text(
+                              AppConstants.appId,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.primaryGreen,
+                              ),
+                            ),
+                            avatar: const Icon(
+                              Icons.auto_awesome,
+                              size: 16,
+                              color: AppTheme.primaryGreen,
+                            ),
                           ),
-                        ),
-                        avatar: const Icon(
-                          Icons.auto_awesome,
-                          size: 16,
-                          color: AppTheme.primaryGreen,
-                        ),
+                          const SizedBox(width: 8),
+                          IconButton.outlined(
+                            key: const Key('logout_button'),
+                            tooltip: 'Logout',
+                            onPressed: () => store.logout(),
+                            icon: const Icon(Icons.logout_rounded),
+                          ),
+                        ],
                       ),
                     ],
                   ),

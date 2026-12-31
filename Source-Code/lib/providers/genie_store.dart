@@ -1,17 +1,23 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/app_constants.dart';
+import '../models/auth_user.dart';
 import '../models/grocery_item.dart';
 import '../models/home_task.dart';
 import '../models/pantry_item.dart';
+import '../services/auth_service.dart';
 import '../services/storage_service.dart';
 
 /// Central state store for Grocery Genie (GG-001).
 class GenieStore extends ChangeNotifier {
-  GenieStore({StorageService? storage}) : _storage = storage ?? StorageService();
+  GenieStore({StorageService? storage, AuthService? authService})
+      : _storage = storage ?? StorageService(),
+        _authService = authService ?? AuthService(storage: storage);
 
   final StorageService _storage;
+  final AuthService _authService;
 
+  AuthUser? _currentUser;
   final List<GroceryItem> _groceryItems = [];
   final List<PantryItem> _pantryItems = [];
   final List<HomeTask> _homeTasks = [];
@@ -19,6 +25,8 @@ class GenieStore extends ChangeNotifier {
   bool _isLoaded = false;
 
   bool get isLoaded => _isLoaded;
+  AuthUser? get currentUser => _currentUser;
+  bool get isAuthenticated => _currentUser != null;
   double get monthlyBudget => _monthlyBudget;
 
   List<GroceryItem> get groceryItems => List.unmodifiable(_groceryItems);
@@ -78,13 +86,50 @@ class GenieStore extends ChangeNotifier {
         ..addAll(await _storage.loadHomeTasks());
       _monthlyBudget = await _storage.loadBudget();
     }
+    _currentUser = await _authService.restoreSession();
     _isLoaded = true;
     notifyListeners();
   }
 
-  /// Seeds a realistic initial state for first-time users.
-  void seedForTesting() {
+  /// Registers a new user and signs them in.
+  Future<void> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    _currentUser = await _authService.register(
+      name: name,
+      email: email,
+      password: password,
+    );
+    notifyListeners();
+  }
+
+  /// Signs in an existing user with email and password.
+  Future<void> login({
+    required String email,
+    required String password,
+  }) async {
+    _currentUser = await _authService.login(
+      email: email,
+      password: password,
+    );
+    notifyListeners();
+  }
+
+  /// Signs out the active user and clears the persisted session.
+  Future<void> logout() async {
+    await _authService.logout();
+    _currentUser = null;
+    notifyListeners();
+  }
+
+  /// Seeds a realistic initial state for first-time users and widget tests.
+  void seedForTesting({bool authenticated = false}) {
     _seedDefaults();
+    _currentUser = authenticated
+        ? const AuthUser(name: 'Alex Morgan', email: 'alex@grocerygenie.app')
+        : null;
     _isLoaded = true;
     notifyListeners();
   }

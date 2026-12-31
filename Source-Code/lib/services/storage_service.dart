@@ -91,8 +91,39 @@ class StorageService {
   }
 
   Future<void> _saveList(String key, List<Map<String, dynamic>> data) async {
+    final prefs = await _readState();
+    prefs[key] = data;
+    await _writeState(prefs);
+  }
+
+  Future<List<Map<String, dynamic>>> loadUsers() async {
     final state = await _readState();
-    state[key] = data;
+    final raw = state['users'];
+    if (raw is! List<dynamic>) return [];
+    return raw.whereType<Map<String, dynamic>>().toList();
+  }
+
+  Future<void> saveUsers(List<Map<String, dynamic>> users) async {
+    final state = await _readState();
+    state['users'] = users;
+    await _writeState(state);
+  }
+
+  Future<Map<String, dynamic>?> loadSession() async {
+    final state = await _readState();
+    final raw = state['session'];
+    return raw is Map<String, dynamic> ? raw : null;
+  }
+
+  Future<void> saveSession(Map<String, dynamic> session) async {
+    final state = await _readState();
+    state['session'] = session;
+    await _writeState(state);
+  }
+
+  Future<void> clearSession() async {
+    final state = await _readState();
+    state.remove('session');
     await _writeState(state);
   }
 }
