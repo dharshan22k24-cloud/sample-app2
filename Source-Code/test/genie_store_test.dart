@@ -135,4 +135,16 @@ void main() {
     store.dismissReminder(first.id);
     expect(store.stockReminders.any((r) => r.id == first.id), isFalse);
   });
+
+  test('budget warning and exceeded thresholds compute accurately', () async {
+    final store = GenieStore(storage: StorageService(baseDirectory: tempDir));
+    await store.initialize();
+
+    await store.updateBudget(store.monthlySpent / 0.85);
+    expect(store.isBudgetWarning, isTrue);
+    expect(store.isBudgetExceeded, isFalse);
+
+    await store.updateBudget(10);
+    expect(store.isBudgetExceeded, isTrue);
+  });
 }

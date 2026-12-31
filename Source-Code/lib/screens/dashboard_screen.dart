@@ -280,6 +280,46 @@ class DashboardScreen extends StatelessWidget {
                                 .bodySmall
                                 ?.copyWith(color: colors.onSurfaceVariant),
                           ),
+                          if (store.isBudgetExceeded || store.isBudgetWarning) ...[
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: store.isBudgetExceeded
+                                    ? colors.errorContainer
+                                    : const Color(0xFFFEF3C7),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.warning_amber_rounded,
+                                    size: 16,
+                                    color: store.isBudgetExceeded
+                                        ? colors.error
+                                        : const Color(0xFFB45309),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    store.isBudgetExceeded
+                                        ? 'Monthly budget exceeded!'
+                                        : 'Approaching budget (${(store.budgetUsageRatio * 100).toStringAsFixed(0)}%)',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: store.isBudgetExceeded
+                                          ? colors.onErrorContainer
+                                          : const Color(0xFF92400E),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

@@ -47,6 +47,21 @@ class GenieStore extends ChangeNotifier {
         (sum, record) => sum + record.totalCost,
       );
 
+  double get budgetUsageRatio =>
+      _monthlyBudget > 0 ? (monthlySpent / _monthlyBudget) : 0.0;
+
+  bool get isBudgetWarning => budgetUsageRatio >= 0.8 && budgetUsageRatio <= 1.0;
+
+  bool get isBudgetExceeded => budgetUsageRatio > 1.0;
+
+  Map<String, double> get spendingByCategory {
+    final map = <String, double>{};
+    for (final record in _recentPurchases) {
+      map[record.category] = (map[record.category] ?? 0.0) + record.totalCost;
+    }
+    return map;
+  }
+
   double get estimatedBasketTotal => _groceryItems.fold(
         0.0,
         (sum, item) => sum + item.lineTotal,
