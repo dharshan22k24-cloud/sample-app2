@@ -33,6 +33,7 @@ class DashboardScreen extends StatelessWidget {
         final activeGroceries =
             store.groceryItems.where((item) => !item.isChecked).take(4).toList();
         final recentPurchases = store.recentPurchases.take(3).toList();
+        final suggestions = store.smartSuggestions;
 
         return SafeArea(
           child: Center(
@@ -374,7 +375,7 @@ class DashboardScreen extends StatelessWidget {
                     onAction: () => onNavigate(2),
                   ),
                   const SizedBox(height: 8),
-                  if (lowStock.isEmpty)
+                  if (suggestions.isEmpty)
                     const Card(
                       child: Padding(
                         padding: EdgeInsets.all(16),
@@ -382,32 +383,38 @@ class DashboardScreen extends StatelessWidget {
                       ),
                     )
                   else
-                    ...lowStock.map(
-                      (item) => Card(
+                    ...suggestions.map(
+                      (suggestion) => Card(
                         margin: const EdgeInsets.only(bottom: 10),
                         child: ListTile(
                           leading: CircleAvatar(
                             backgroundColor: AppTheme.mintTint,
                             child: const Icon(
-                              Icons.inventory_2_outlined,
+                              Icons.auto_awesome_outlined,
                               color: AppTheme.primaryGreen,
                             ),
                           ),
                           title: Text(
-                            item.name,
+                            suggestion.name,
                             style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                           subtitle: Text(
-                            '${item.quantity} ${item.unit} left in ${item.location}',
+                            '${suggestion.reason} • ~\$${suggestion.estimatedPrice.toStringAsFixed(2)}/${suggestion.unit}',
                           ),
                           trailing: FilledButton.tonalIcon(
                             onPressed: () async {
-                              await store.sendPantryItemToShoppingList(item);
+                              await store.addGroceryItem(
+                                name: suggestion.name,
+                                category: suggestion.category,
+                                quantity: suggestion.recommendedQty,
+                                unit: suggestion.unit,
+                                estimatedPrice: suggestion.estimatedPrice,
+                              );
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(
-                                      'Added ${item.name} to shopping list',
+                                      'Added ${suggestion.name} to shopping list',
                                     ),
                                   ),
                                 );

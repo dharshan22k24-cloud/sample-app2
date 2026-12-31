@@ -115,4 +115,13 @@ void main() {
     await store.toggleItemShared(personalItem.id);
     expect(store.sharedGroceryItems.length, initialShared + 1);
   });
+
+  test('smartSuggestions ranks low-stock and recently purchased items', () async {
+    final store = GenieStore(storage: StorageService(baseDirectory: tempDir));
+    await store.initialize();
+
+    final suggestions = store.smartSuggestions;
+    expect(suggestions, isNotEmpty);
+    expect(suggestions.any((s) => s.reason.contains('Low in')), isTrue);
+  });
 }

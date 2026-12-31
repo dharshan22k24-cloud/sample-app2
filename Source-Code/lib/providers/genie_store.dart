@@ -6,6 +6,7 @@ import '../models/grocery_item.dart';
 import '../models/home_task.dart';
 import '../models/pantry_item.dart';
 import '../models/purchase_record.dart';
+import '../models/smart_suggestion.dart';
 import '../services/auth_service.dart';
 import '../services/storage_service.dart';
 
@@ -61,6 +62,66 @@ class GenieStore extends ChangeNotifier {
 
   List<PantryItem> get lowStockItems =>
       _pantryItems.where((item) => item.isLowStock).toList();
+
+  /// Suggests items based on low pantry stock and previous purchase patterns.
+  List<SmartSuggestion> get smartSuggestions {
+    final activeNames = _groceryItems
+        .where((i) => !i.isChecked)
+        .map((i) => i.name.toLowerCase())
+        .toSet();
+    final suggestions = <SmartSuggestion>[];
+    final seen = <String>{};
+
+    // 1. Low-stock pantry items
+    for (final item in lowStockItems) {
+      final key = item.name.toLowerCase();
+      if (!activeNames.contains(key) && seen.add(key)) {
+        suggestions.add(
+          SmartSuggestion(
+            name: item.name,
+            category: item.category == 'Produce' ? 'Vegetables' : item.category,
+            unit: item.unit,
+            estimatedPrice: 3.50,
+            reason: 'Low in ${item.location} (${item.quantity} ${item.unit} left)',
+            recommendedQty: (item.minThreshold - item.quantity + 1).clamp(1, 5),
+          ),
+        );
+      }
+    }
+
+    // 2. Frequently purchased items from recentPurchases
+    final counts = <String, int>{};
+    final latest = <String, PurchaseRecord>{};
+    for (final record in _recentPurchases) {
+      final key = record.itemName.toLowerCase();
+      counts[key] = (counts[key] ?? 0) + 1;
+      latest.putIfAbsent(key, () => record);
+    }
+    final ranked = counts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    for (final entry in ranked) {
+      if (activeNames.contains(entry.key) || !seen.add(entry.key)) continue;
+      final rec = latest[entry.key]!;
+      final unitPrice = rec.quantity > 0 ? rec.totalCost / rec.quantity : 3.0;
+      suggestions.add(
+        SmartSuggestion(
+          name: rec.itemName,
+          category: AppConstants.groceryCategories.contains(rec.category)
+              ? rec.category
+              : 'Vegetables',
+          unit: rec.unit,
+          estimatedPrice: double.parse(unitPrice.toStringAsFixed(2)),
+          reason: entry.value > 1
+              ? 'Bought ${entry.value} times recently'
+              : 'From your recent purchases',
+          recommendedQty: rec.quantity.clamp(1, 5),
+        ),
+      );
+      if (suggestions.length >= 6) break;
+    }
+
+    return suggestions;
+  }
 
   List<PantryItem> get expiringSoonItems => _pantryItems
       .where((item) => item.isExpiringSoon() || item.isExpired())
