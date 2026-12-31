@@ -104,4 +104,15 @@ void main() {
     await store.removeHomeTask(task.id);
     expect(store.homeTasks.any((t) => t.id == task.id), isFalse);
   });
+
+  test('shared shopping list toggle updates shared filter', () async {
+    final store = GenieStore(storage: StorageService(baseDirectory: tempDir));
+    await store.initialize();
+
+    final initialShared = store.sharedGroceryItems.length;
+    final personalItem = store.groceryItems.firstWhere((i) => !i.isShared);
+
+    await store.toggleItemShared(personalItem.id);
+    expect(store.sharedGroceryItems.length, initialShared + 1);
+  });
 }

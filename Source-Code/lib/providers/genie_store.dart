@@ -32,6 +32,8 @@ class GenieStore extends ChangeNotifier {
   double get monthlyBudget => _monthlyBudget;
 
   List<GroceryItem> get groceryItems => List.unmodifiable(_groceryItems);
+  List<GroceryItem> get sharedGroceryItems =>
+      _groceryItems.where((item) => item.isShared).toList();
   List<PantryItem> get pantryItems => List.unmodifiable(_pantryItems);
   List<HomeTask> get homeTasks => List.unmodifiable(_homeTasks);
   List<PurchaseRecord> get recentPurchases =>
@@ -159,6 +161,8 @@ class GenieStore extends ChangeNotifier {
           quantity: 4,
           unit: 'pcs',
           estimatedPrice: 1.50,
+          addedBy: 'Alex',
+          isShared: true,
         ),
         const GroceryItem(
           id: 'g2',
@@ -167,6 +171,8 @@ class GenieStore extends ChangeNotifier {
           quantity: 2,
           unit: 'bottle',
           estimatedPrice: 3.40,
+          addedBy: 'Maya',
+          isShared: true,
         ),
         const GroceryItem(
           id: 'g3',
@@ -176,6 +182,8 @@ class GenieStore extends ChangeNotifier {
           unit: 'pack',
           estimatedPrice: 4.50,
           isChecked: true,
+          addedBy: 'Alex',
+          isShared: false,
         ),
         const GroceryItem(
           id: 'g4',
@@ -184,6 +192,8 @@ class GenieStore extends ChangeNotifier {
           quantity: 1,
           unit: 'box',
           estimatedPrice: 11.20,
+          addedBy: 'Sam',
+          isShared: true,
         ),
       ]);
 
@@ -310,6 +320,8 @@ class GenieStore extends ChangeNotifier {
     required String unit,
     required double estimatedPrice,
     String note = '',
+    String? addedBy,
+    bool isShared = true,
   }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
@@ -322,6 +334,7 @@ class GenieStore extends ChangeNotifier {
       _groceryItems[existingIndex] = current.copyWith(
         quantity: current.quantity + quantity,
         isChecked: false,
+        isShared: isShared || current.isShared,
       );
     } else {
       _groceryItems.insert(
@@ -334,6 +347,8 @@ class GenieStore extends ChangeNotifier {
           unit: unit,
           estimatedPrice: estimatedPrice < 0 ? 0 : estimatedPrice,
           note: note.trim(),
+          addedBy: addedBy ?? _currentUser?.name.split(' ').first ?? 'You',
+          isShared: isShared,
         ),
       );
     }
@@ -349,6 +364,7 @@ class GenieStore extends ChangeNotifier {
     required String unit,
     required double estimatedPrice,
     String note = '',
+    bool? isShared,
   }) async {
     final index = _groceryItems.indexWhere((item) => item.id == id);
     if (index == -1) return;
@@ -362,6 +378,17 @@ class GenieStore extends ChangeNotifier {
       unit: unit,
       estimatedPrice: estimatedPrice < 0 ? 0 : estimatedPrice,
       note: note.trim(),
+      isShared: isShared,
+    );
+    notifyListeners();
+    await _storage.saveGroceryItems(_groceryItems);
+  }
+
+  Future<void> toggleItemShared(String id) async {
+    final index = _groceryItems.indexWhere((item) => item.id == id);
+    if (index == -1) return;
+    _groceryItems[index] = _groceryItems[index].copyWith(
+      isShared: !_groceryItems[index].isShared,
     );
     notifyListeners();
     await _storage.saveGroceryItems(_groceryItems);

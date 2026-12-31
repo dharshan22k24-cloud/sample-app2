@@ -17,6 +17,7 @@ class ShoppingListScreen extends StatefulWidget {
 
 class _ShoppingListScreenState extends State<ShoppingListScreen> {
   String _selectedCategory = 'All';
+  String _listScope = 'All';
   String _query = '';
 
   @override
@@ -27,11 +28,16 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
       listenable: widget.store,
       builder: (context, _) {
         final items = widget.store.groceryItems.where((item) {
+          final matchesScope = switch (_listScope) {
+            'Shared' => item.isShared,
+            'Personal' => !item.isShared,
+            _ => true,
+          };
           final matchesCategory =
               _selectedCategory == 'All' || item.category == _selectedCategory;
           final matchesQuery = _query.isEmpty ||
               item.name.toLowerCase().contains(_query.toLowerCase());
-          return matchesCategory && matchesQuery;
+          return matchesScope && matchesCategory && matchesQuery;
         }).toList();
 
         return Scaffold(
@@ -75,6 +81,29 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
                       borderSide: BorderSide.none,
                     ),
                   ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+                child: SegmentedButton<String>(
+                  segments: [
+                    const ButtonSegment(value: 'All', label: Text('All')),
+                    ButtonSegment(
+                      value: 'Shared',
+                      icon: const Icon(Icons.group_outlined, size: 18),
+                      label: Text(
+                        'Shared (${widget.store.sharedGroceryItems.length})',
+                      ),
+                    ),
+                    const ButtonSegment(
+                      value: 'Personal',
+                      icon: Icon(Icons.person_outline, size: 18),
+                      label: Text('Personal'),
+                    ),
+                  ],
+                  selected: {_listScope},
+                  onSelectionChanged: (sel) =>
+                      setState(() => _listScope = sel.first),
                 ),
               ),
               SizedBox(
@@ -147,7 +176,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
                                 ),
                               ),
                               subtitle: Text(
-                                '${item.quantity} ${item.unit} • ${item.category}',
+                                '${item.quantity} ${item.unit} • ${item.category} • ${item.isShared ? 'Shared by ${item.addedBy}' : 'Personal'}',
                               ),
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,
@@ -204,6 +233,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
             AppConstants.commonUnits.contains(existing.unit)
         ? existing.unit
         : AppConstants.commonUnits.first;
+    bool isShared = existing?.isShared ?? true;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -296,7 +326,17 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Share with family'),
+                subtitle: const Text(
+                  'Visible on the common household shopping list',
+                ),
+                value: isShared,
+                onChanged: (value) => setModalState(() => isShared = value),
+              ),
+              const SizedBox(height: 10),
               FilledButton(
                 onPressed: () {
                   if (isEdit) {
@@ -308,6 +348,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
                       unit: unit,
                       estimatedPrice:
                           double.tryParse(priceCtrl.text.trim()) ?? 0.0,
+                      isShared: isShared,
                     );
                   } else {
                     widget.store.addGroceryItem(
@@ -317,6 +358,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
                       unit: unit,
                       estimatedPrice:
                           double.tryParse(priceCtrl.text.trim()) ?? 0.0,
+                      isShared: isShared,
                     );
                   }
                   Navigator.pop(context);
