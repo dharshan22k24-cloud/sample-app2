@@ -4,6 +4,23 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [Prompt 20] - 2026-12-31 20:05:00 IST
+
+- **Progression**: `bae60b2` --> `4e6ca62` --> `Prompt 20 (AppDatabase)`
+- **Commit Message**: `feat(database): add schema-versioned AppDatabase with typed tables and migrations`
+
+### Progression Summary
+Added AppDatabase (schema v2) with atomic writes, migrations, and explicit tables for users, grocery_items, shopping_lists, pantry_items, expenses, purchase_history, family_members, home_tasks, and meta.
+Refactored StorageService to delegate all reads and writes to AppDatabase.
+Added app_database_test.dart covering schema initialization and table persistence.
+Verified zero static analysis issues with flutter analyze.
+
+### Keylogger Report
+`setup/keylogger/Windows/logs/log.txt` exists in the repository; its contents were not read.
+All changes in this commit were driven by Prompt 20 (Database Integration).
+
+---
+
 ## [bae60b2] - 2026-12-31 15:35:00 IST
 
 - **Progression**: `718d7c5` --> `5da1d49` --> `bae60b2`
