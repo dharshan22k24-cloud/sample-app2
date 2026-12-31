@@ -10,7 +10,9 @@ void main() {
   ) async {
     final store = GenieStore()..seedForTesting();
 
-    await tester.pumpWidget(GroceryGenieApp(store: store));
+    await tester.pumpWidget(
+      GroceryGenieApp(store: store, initialAuthenticated: true),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text(AppConstants.appName), findsOneWidget);
