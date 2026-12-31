@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [2014947] - 2026-12-31 14:53:00 IST
+
+- **Progression**: `694c10a` --> `fd5f686` --> `2014947`
+- **Old Commit Hash**: `fd5f686`
+- **New Commit Hash**: `2014947`
+- **Timestamp (IST)**: `2026-12-31 14:53:00 IST`
+- **Commit Message**: `feat(budget): add monthly budget warning/exceeded alerts and category totals`
+
+### Progression Summary
+Added budgetUsageRatio, isBudgetWarning (>=80%), isBudgetExceeded (>100%), and spendingByCategory getters in GenieStore.
+Updated DashboardScreen Monthly Budget card to render visual warning and over-budget alert banners.
+Added budget threshold unit test in genie_store_test.dart.
+Verified zero static analysis issues with flutter analyze.
+
+### Keylogger Report
+`setup/keylogger/Windows/logs/log.txt` exists in the repository; its contents were not read.
+All changes in this commit were driven by Prompt 12 (Monthly Budget).
+The commit updates 3 files across `Source-Code/lib/` and `Source-Code/test/`.
+
+---
+
 ## [694c10a] - 2026-12-31 14:51:30 IST
 
 - **Progression**: `9418e71` --> `20d9d6c` --> `694c10a`
