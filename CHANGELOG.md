@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [44179af] - 2026-12-31 14:58:00 IST
+
+- **Progression**: `0454144` --> `eb8b0f6` --> `44179af`
+- **Old Commit Hash**: `eb8b0f6`
+- **New Commit Hash**: `44179af`
+- **Timestamp (IST)**: `2026-12-31 14:58:00 IST`
+- **Commit Message**: `feat(notifications): add low-stock, budget, and list update notifications`
+
+### Progression Summary
+Added AppNotification model and NotificationType enum covering lowStock, budget, shoppingList, and family alerts.
+Added notification queue, unread count, mark-read, mark-all-read, and clear actions in GenieStore with budget alert triggers.
+Created NotificationsScreen and added a badged bell button to DashboardScreen.
+Verified zero static analysis issues with flutter analyze.
+
+### Keylogger Report
+`setup/keylogger/Windows/logs/log.txt` exists in the repository; its contents were not read.
+All changes in this commit were driven by Prompt 16 (Notifications).
+The commit updates 4 files under `Source-Code/lib/`.
+
+---
+
 ## [0454144] - 2026-12-31 14:56:30 IST
 
 - **Progression**: `f93ddcc` --> `b0e9f99` --> `0454144`
