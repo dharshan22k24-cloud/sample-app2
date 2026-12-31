@@ -4,6 +4,22 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [Prompt 21] - 2026-12-31 20:06:00 IST
+
+- **Progression**: `f385ede` --> `49adef5` --> `Prompt 21 (Validators)`
+- **Commit Message**: `feat(security): add centralized Validators and input sanitization helpers`
+
+### Progression Summary
+Added centralized Validators utility for required text, email, password strength, positive quantities, currency amounts, and control-character sanitization.
+Added validators_test.dart covering valid and invalid inputs.
+Verified zero static analysis issues with flutter analyze.
+
+### Keylogger Report
+`setup/keylogger/Windows/logs/log.txt` exists in the repository; its contents were not read.
+All changes in this commit were driven by Prompt 21 (Validation and Security).
+
+---
+
 ## [Prompt 20] - 2026-12-31 20:05:00 IST
 
 - **Progression**: `bae60b2` --> `4e6ca62` --> `Prompt 20 (AppDatabase)`
