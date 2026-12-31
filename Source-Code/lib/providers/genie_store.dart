@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/app_constants.dart';
+import '../models/app_notification.dart';
 import '../models/auth_user.dart';
 import '../models/grocery_item.dart';
 import '../models/home_task.dart';
@@ -25,6 +26,7 @@ class GenieStore extends ChangeNotifier {
   final List<PantryItem> _pantryItems = [];
   final List<HomeTask> _homeTasks = [];
   final List<PurchaseRecord> _recentPurchases = [];
+  final List<AppNotification> _notifications = [];
   final Set<String> _dismissedReminderIds = {};
   double _monthlyBudget = AppConstants.defaultMonthlyBudget;
   bool _isLoaded = false;
@@ -41,6 +43,9 @@ class GenieStore extends ChangeNotifier {
   List<HomeTask> get homeTasks => List.unmodifiable(_homeTasks);
   List<PurchaseRecord> get recentPurchases =>
       List.unmodifiable(_recentPurchases);
+  List<AppNotification> get notifications => List.unmodifiable(_notifications);
+  int get unreadNotificationCount =>
+      _notifications.where((n) => !n.isRead).length;
 
   double get monthlySpent => _recentPurchases.fold(
         0.0,
@@ -427,11 +432,83 @@ class GenieStore extends ChangeNotifier {
           purchasedAt: now.subtract(const Duration(days: 4)),
         ),
       ]);
+
+    _notifications
+      ..clear()
+      ..addAll([
+        AppNotification(
+          id: 'n1',
+          title: 'Low stock: Greek Yogurt',
+          body: 'Only 1 pack remaining in Fridge. Add to your shopping list.',
+          type: NotificationType.lowStock,
+          createdAt: now.subtract(const Duration(hours: 2)),
+        ),
+        AppNotification(
+          id: 'n2',
+          title: 'Shared list updated',
+          body: 'Maya added Almond Milk (2 bottles) to the family list.',
+          type: NotificationType.shoppingList,
+          createdAt: now.subtract(const Duration(hours: 5)),
+        ),
+      ]);
+  }
+
+  void pushNotification({
+    required String title,
+    required String body,
+    required NotificationType type,
+  }) {
+    _notifications.insert(
+      0,
+      AppNotification(
+        id: _nextId('n'),
+        title: title,
+        body: body,
+        type: type,
+        createdAt: DateTime.now(),
+      ),
+    );
+    notifyListeners();
+  }
+
+  void markNotificationRead(String id) {
+    final idx = _notifications.indexWhere((n) => n.id == id);
+    if (idx == -1) return;
+    _notifications[idx] = _notifications[idx].copyWith(isRead: true);
+    notifyListeners();
+  }
+
+  void markAllNotificationsRead() {
+    for (var i = 0; i < _notifications.length; i++) {
+      _notifications[i] = _notifications[i].copyWith(isRead: true);
+    }
+    notifyListeners();
+  }
+
+  void clearNotifications() {
+    _notifications.clear();
+    notifyListeners();
   }
 
   Future<void> updateBudget(double budget) async {
     _monthlyBudget = budget < 0 ? 0 : budget;
-    notifyListeners();
+    if (isBudgetExceeded) {
+      pushNotification(
+        title: 'Budget exceeded',
+        body:
+            'Monthly spending (\$${monthlySpent.toStringAsFixed(2)}) exceeds \$${_monthlyBudget.toStringAsFixed(0)}.',
+        type: NotificationType.budget,
+      );
+    } else if (isBudgetWarning) {
+      pushNotification(
+        title: 'Budget alert',
+        body:
+            'You have used ${(budgetUsageRatio * 100).toStringAsFixed(0)}% of your monthly budget.',
+        type: NotificationType.budget,
+      );
+    } else {
+      notifyListeners();
+    }
     await _storage.saveBudget(_monthlyBudget);
   }
 

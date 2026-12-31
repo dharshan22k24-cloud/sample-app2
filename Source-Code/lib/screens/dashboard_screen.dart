@@ -5,6 +5,7 @@ import '../providers/genie_store.dart';
 import '../theme/app_theme.dart';
 import '../widgets/summary_card.dart';
 import 'expenses_screen.dart';
+import 'notifications_screen.dart';
 
 /// Responsive green-and-white home dashboard for Grocery Genie (GG-001).
 class DashboardScreen extends StatelessWidget {
@@ -90,6 +91,21 @@ class DashboardScreen extends StatelessWidget {
                               Icons.auto_awesome,
                               size: 16,
                               color: AppTheme.primaryGreen,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Badge(
+                            isLabelVisible: store.unreadNotificationCount > 0,
+                            label: Text('${store.unreadNotificationCount}'),
+                            child: IconButton.outlined(
+                              tooltip: 'Notifications',
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      NotificationsScreen(store: store),
+                                ),
+                              ),
+                              icon: const Icon(Icons.notifications_outlined),
                             ),
                           ),
                           const SizedBox(width: 8),
