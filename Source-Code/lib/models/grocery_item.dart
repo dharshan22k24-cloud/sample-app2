@@ -9,6 +9,8 @@ class GroceryItem {
     required this.estimatedPrice,
     this.isChecked = false,
     this.note = '',
+    this.addedBy = 'You',
+    this.isShared = true,
   });
 
   final String id;
@@ -19,6 +21,8 @@ class GroceryItem {
   final double estimatedPrice;
   final bool isChecked;
   final String note;
+  final String addedBy;
+  final bool isShared;
 
   double get lineTotal => estimatedPrice * quantity;
 
@@ -31,6 +35,8 @@ class GroceryItem {
     double? estimatedPrice,
     bool? isChecked,
     String? note,
+    String? addedBy,
+    bool? isShared,
   }) {
     return GroceryItem(
       id: id ?? this.id,
@@ -41,6 +47,8 @@ class GroceryItem {
       estimatedPrice: estimatedPrice ?? this.estimatedPrice,
       isChecked: isChecked ?? this.isChecked,
       note: note ?? this.note,
+      addedBy: addedBy ?? this.addedBy,
+      isShared: isShared ?? this.isShared,
     );
   }
 
@@ -53,18 +61,22 @@ class GroceryItem {
         'estimatedPrice': estimatedPrice,
         'isChecked': isChecked,
         'note': note,
+        'addedBy': addedBy,
+        'isShared': isShared,
       };
 
   factory GroceryItem.fromJson(Map<String, dynamic> json) {
     return GroceryItem(
       id: json['id'] as String,
       name: json['name'] as String,
-      category: json['category'] as String? ?? 'Pantry',
+      category: json['category'] as String? ?? 'Vegetables',
       quantity: (json['quantity'] as num?)?.toInt() ?? 1,
       unit: json['unit'] as String? ?? 'pcs',
       estimatedPrice: (json['estimatedPrice'] as num?)?.toDouble() ?? 0.0,
       isChecked: json['isChecked'] as bool? ?? false,
       note: json['note'] as String? ?? '',
+      addedBy: json['addedBy'] as String? ?? 'You',
+      isShared: json['isShared'] as bool? ?? true,
     );
   }
 }

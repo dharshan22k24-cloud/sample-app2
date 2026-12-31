@@ -155,7 +155,7 @@ class GenieStore extends ChangeNotifier {
         const GroceryItem(
           id: 'g1',
           name: 'Organic Avocados',
-          category: 'Produce',
+          category: 'Fruits',
           quantity: 4,
           unit: 'pcs',
           estimatedPrice: 1.50,
@@ -170,8 +170,8 @@ class GenieStore extends ChangeNotifier {
         ),
         const GroceryItem(
           id: 'g3',
-          name: 'Sourdough Bread',
-          category: 'Bakery',
+          name: 'Roasted Almonds',
+          category: 'Snacks',
           quantity: 1,
           unit: 'pack',
           estimatedPrice: 4.50,
@@ -180,7 +180,7 @@ class GenieStore extends ChangeNotifier {
         const GroceryItem(
           id: 'g4',
           name: 'Dishwasher Pods',
-          category: 'Household',
+          category: 'Household Essentials',
           quantity: 1,
           unit: 'box',
           estimatedPrice: 11.20,
@@ -337,6 +337,32 @@ class GenieStore extends ChangeNotifier {
         ),
       );
     }
+    notifyListeners();
+    await _storage.saveGroceryItems(_groceryItems);
+  }
+
+  Future<void> updateGroceryItem({
+    required String id,
+    required String name,
+    required String category,
+    required int quantity,
+    required String unit,
+    required double estimatedPrice,
+    String note = '',
+  }) async {
+    final index = _groceryItems.indexWhere((item) => item.id == id);
+    if (index == -1) return;
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+
+    _groceryItems[index] = _groceryItems[index].copyWith(
+      name: trimmed,
+      category: category,
+      quantity: quantity < 1 ? 1 : quantity,
+      unit: unit,
+      estimatedPrice: estimatedPrice < 0 ? 0 : estimatedPrice,
+      note: note.trim(),
+    );
     notifyListeners();
     await _storage.saveGroceryItems(_groceryItems);
   }

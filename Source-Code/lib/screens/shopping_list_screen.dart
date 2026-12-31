@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
+import '../models/grocery_item.dart';
 import '../providers/genie_store.dart';
 import '../widgets/empty_state.dart';
 
@@ -55,7 +56,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
             ],
           ),
           floatingActionButton: FloatingActionButton.extended(
-            onPressed: () => _showAddItemSheet(context),
+            onPressed: () => _showItemSheet(context),
             icon: const Icon(Icons.add),
             label: const Text('Add Item'),
           ),
@@ -158,6 +159,13 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
                                     ),
                                   ),
                                   IconButton(
+                                    tooltip: 'Edit item',
+                                    icon: const Icon(Icons.edit_outlined),
+                                    onPressed: () =>
+                                        _showItemSheet(context, existing: item),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Delete item',
                                     icon: const Icon(Icons.delete_outline),
                                     onPressed: () =>
                                         widget.store.removeGroceryItem(item.id),
@@ -176,12 +184,26 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
     );
   }
 
-  Future<void> _showAddItemSheet(BuildContext context) async {
-    final nameCtrl = TextEditingController();
-    final qtyCtrl = TextEditingController(text: '1');
-    final priceCtrl = TextEditingController(text: '2.50');
-    String category = AppConstants.groceryCategories.first;
-    String unit = AppConstants.commonUnits.first;
+  Future<void> _showItemSheet(
+    BuildContext context, {
+    GroceryItem? existing,
+  }) async {
+    final isEdit = existing != null;
+    final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    final qtyCtrl = TextEditingController(
+      text: '${existing?.quantity ?? 1}',
+    );
+    final priceCtrl = TextEditingController(
+      text: (existing?.estimatedPrice ?? 2.50).toStringAsFixed(2),
+    );
+    String category = existing != null &&
+            AppConstants.groceryCategories.contains(existing.category)
+        ? existing.category
+        : AppConstants.groceryCategories.first;
+    String unit = existing != null &&
+            AppConstants.commonUnits.contains(existing.unit)
+        ? existing.unit
+        : AppConstants.commonUnits.first;
 
     await showModalBottomSheet<void>(
       context: context,
@@ -199,7 +221,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Add Grocery Item',
+                isEdit ? 'Edit Grocery Item' : 'Add Grocery Item',
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -277,16 +299,29 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () {
-                  widget.store.addGroceryItem(
-                    name: nameCtrl.text,
-                    category: category,
-                    quantity: int.tryParse(qtyCtrl.text.trim()) ?? 1,
-                    unit: unit,
-                    estimatedPrice: double.tryParse(priceCtrl.text.trim()) ?? 0.0,
-                  );
+                  if (isEdit) {
+                    widget.store.updateGroceryItem(
+                      id: existing.id,
+                      name: nameCtrl.text,
+                      category: category,
+                      quantity: int.tryParse(qtyCtrl.text.trim()) ?? 1,
+                      unit: unit,
+                      estimatedPrice:
+                          double.tryParse(priceCtrl.text.trim()) ?? 0.0,
+                    );
+                  } else {
+                    widget.store.addGroceryItem(
+                      name: nameCtrl.text,
+                      category: category,
+                      quantity: int.tryParse(qtyCtrl.text.trim()) ?? 1,
+                      unit: unit,
+                      estimatedPrice:
+                          double.tryParse(priceCtrl.text.trim()) ?? 0.0,
+                    );
+                  }
                   Navigator.pop(context);
                 },
-                child: const Text('Add to Shopping List'),
+                child: Text(isEdit ? 'Save Changes' : 'Add to Shopping List'),
               ),
             ],
           ),

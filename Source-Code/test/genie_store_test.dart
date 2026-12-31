@@ -45,15 +45,27 @@ void main() {
     final added = store.groceryItems.firstWhere((i) => i.name == 'Oat Milk');
     expect(added.lineTotal, 7.0);
 
+    await store.updateGroceryItem(
+      id: added.id,
+      name: 'Oat Milk Barista',
+      category: 'Beverages',
+      quantity: 3,
+      unit: 'bottle',
+      estimatedPrice: 4.0,
+    );
+    final updated = store.groceryItems.firstWhere((i) => i.id == added.id);
+    expect(updated.category, 'Beverages');
+    expect(updated.lineTotal, 12.0);
+
     await store.toggleGroceryItem(added.id);
     final moved = await store.restockCheckedToPantry();
 
     expect(moved, greaterThanOrEqualTo(2));
-    expect(store.groceryItems.any((i) => i.name == 'Oat Milk'), isFalse);
+    expect(store.groceryItems.any((i) => i.id == added.id), isFalse);
     expect(store.pantryItems.length, greaterThan(initialPantryCount));
-    expect(store.pantryItems.any((p) => p.name == 'Oat Milk'), isTrue);
+    expect(store.pantryItems.any((p) => p.name == 'Oat Milk Barista'), isTrue);
     expect(
-      store.recentPurchases.any((p) => p.itemName == 'Oat Milk'),
+      store.recentPurchases.any((p) => p.itemName == 'Oat Milk Barista'),
       isTrue,
     );
   });

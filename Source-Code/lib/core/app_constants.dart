@@ -1,19 +1,18 @@
-/// Application-wide constants for Grocery Genie (GG-001).
+/// Application-wide constants for GroceryGenie (GG-001).
 abstract final class AppConstants {
-  static const String appName = 'Grocery Genie';
+  static const String appName = 'GroceryGenie';
   static const String appId = 'GG-001';
   static const String appTagline = 'Smart grocery shopping & home management';
 
   static const double defaultMonthlyBudget = 250.0;
 
   static const List<String> groceryCategories = [
-    'Produce',
+    'Vegetables',
+    'Fruits',
     'Dairy',
-    'Bakery',
-    'Pantry',
-    'Frozen',
+    'Snacks',
     'Beverages',
-    'Household',
+    'Household Essentials',
   ];
 
   static const List<String> pantryLocations = [
