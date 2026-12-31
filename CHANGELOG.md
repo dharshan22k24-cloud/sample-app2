@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [b8f6665] - 2026-12-31 13:04:00 IST
+
+- **Progression**: `e574d26` --> `3b2800d` --> `2799eea` --> `b8f6665`
+- **Old Commit Hash**: `2799eea`
+- **New Commit Hash**: `b8f6665`
+- **Timestamp (IST)**: `2026-12-31 13:04:00 IST`
+- **Commit Message**: `feat(auth): add Login and Registration pages with validation and tests`
+
+### Progression Summary
+Added a green-and-white LoginScreen with email/password validation, show/hide password toggle, forgot password dialog, and login button.
+Added a matching SignupScreen with full name, email, password, confirm password fields, and password-match validation.
+Wired seamless navigation between Login and Registration in GroceryGenieApp before entering the main dashboard.
+Added widget tests in login_screen_test.dart and signup_screen_test.dart and verified zero flutter analyze issues.
+
+### Keylogger Report
+`setup/keylogger/Windows/logs/log.txt` exists in the repository; its contents were not read.
+All changes in this commit were driven by the user's Login Page and Registration Page requests.
+The commit updates 6 files under `Source-Code/lib/` and `Source-Code/test/`.
+
+---
+
 ## [7fe045d] - 2026-12-31 12:45:00 IST
 
 - **Progression**: `a95a8d8` --> `7fe045d`
